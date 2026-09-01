@@ -59,6 +59,7 @@ python run.py --refresh 60 --port 9000
 
 ## Webinterface
 
+- **Marktübersicht**: Klickbare Ticker-Kacheln (Kurs, Tagesänderung, Signal) zum schnellen Chart-Wechsel
 - **Investmentbetrag**: Betrag eingeben und "Berechnen" klicken → 3 Strategien (Konservativ/Ausgewogen/Agressiv) mit Allokation je Aktie
 - **Backtest**: Monatsbetrag und Zeitraum wählen → Diagramm, Kennzahlen (Endstand inkl. nach Steuern, Gewinn, Gesamtrendite, p.a., Max. Drawdown, Sortino) und Monatstabelle
 - **Glidepath**: Anlagehorizont (0–40 Jahre) wählen → dynamische Aufteilung zwischen konservativ/ausgewogen/aggressiv

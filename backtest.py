@@ -304,16 +304,26 @@ def build_plotly_backtest_figure(monthly: Dict[str, pd.Series], baseline: pd.Ser
     ))
 
     fig.update_layout(
-        title=(f"Backtest: {contributed:.0f} EUR monatlich über {years:.1f} Jahre "
-               f"(Ticker: {', '.join(tickers)})"),
+        title=dict(
+            text=f"Backtest: {contributed:.0f} EUR monatlich über {years:.1f} Jahre "
+                 f"(Ticker: {', '.join(tickers)})",
+            font=dict(family="Inter, system-ui, sans-serif", size=15, color="#eef2fa"),
+            x=0.04, y=0.99, xanchor="left", yanchor="top",
+        ),
         template="plotly_dark",
-        paper_bgcolor="#1e1e1e",
-        plot_bgcolor="#1e1e1e",
-        height=450,
-        margin={"l": 50, "r": 20, "t": 40, "b": 40},
-        xaxis={"gridcolor": "#333", "title": "Datum"},
-        yaxis={"gridcolor": "#333", "title": "Kontostand (EUR)"},
-        legend={"orientation": "h", "y": -0.2}
+        paper_bgcolor="#141d33",
+        plot_bgcolor="#0f1728",
+        height=460,
+        margin={"l": 50, "r": 20, "t": 52, "b": 46},
+        hovermode="x unified",
+        hoverlabel={"bgcolor": "#1d2946", "bordercolor": "#31426b",
+                    "font": {"family": "Inter, system-ui, sans-serif", "color": "#eef2fa"}},
+        xaxis={"gridcolor": "#1d2946", "title": dict(text="Datum", font=dict(color="#8b98b3"))},
+        yaxis={"gridcolor": "#1d2946",
+               "title": dict(text="Kontostand (EUR)", font=dict(color="#8b98b3"))},
+        legend={"orientation": "h", "x": 0, "y": 1.14, "xanchor": "left",
+                "yanchor": "top", "bgcolor": "rgba(0,0,0,0)",
+                "font": {"color": "#bac6db"}},
     )
     return fig
 

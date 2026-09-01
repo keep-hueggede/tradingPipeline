@@ -20,6 +20,9 @@ datas += collect_data_files('plotly')
 # Dash Komponenten-Daten
 datas += collect_data_files('dash')
 
+# Eigenes Design-System (assets/style.css) ins Bundle übernehmen
+datas += [('assets', 'assets')]
+
 a = Analysis(
     ['run.py'],
     pathex=[],
