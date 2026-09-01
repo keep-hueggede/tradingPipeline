@@ -128,8 +128,10 @@ def build_signals_table():
             ]),
             html.Td(f"€{latest.get('Price', 0):,.2f}", className="num"),
             html.Td([
-                html.Span(f"  {label}", className="sig-dot " + dot_cls),
-                html.Span(label, style={"fontWeight": "600", "color": color}),
+                html.Div(className="sig-cell", children=[
+                    html.Span(className="sig-dot " + dot_cls),
+                    html.Span(label, style={"fontWeight": "600", "color": color}),
+                ]),
             ], className="num"),
         ]))
     return html.Table(

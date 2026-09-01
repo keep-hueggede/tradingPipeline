@@ -191,6 +191,8 @@ a { color: var(--accent); text-decoration: none; }
 .sig-dot.buy { background: var(--up); }
 .sig-dot.sell { background: var(--down); }
 .sig-dot.hold { background: var(--text-3); }
+.sig-cell { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.sig-cell .sig-dot { flex: none; }
 
 /* ---------- Haupt-Raster ---------- */
 .main-grid {
@@ -325,6 +327,45 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .dash-dropdown .VirtualizedSelectSelectedOption {
     background: var(--bg3);
     color: var(--accent);
+}
+
+/* Schutz: Dash-Dropdowns bleiben auch bei eingeblendeten Menüs dunkel
+   (verhindert weiße Optionen/weißen Control) */
+.dash-dropdown,
+.dash-dropdown *, .dash-dropdown {
+    color: var(--text-1);
+}
+.dash-dropdown .Select-control,
+.dash-dropdown .Select-menu-outer,
+.dash-dropdown .Select-menu,
+.dash-dropdown .VirtualizedSelectMenu {
+    background: var(--bg1) !important;
+    color: var(--text-1) !important;
+}
+.dash-dropdown .Select-option,
+.dash-dropdown .VirtualizedSelectOption,
+.dash-dropdown .VirtualizedSelectDisabledOption {
+    background: var(--bg2) !important;
+    color: var(--text-1) !important;
+}
+.dash-dropdown .Select-option.is-focused,
+.dash-dropdown .VirtualizedSelectFocusedOption {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+}
+.dash-dropdown .Select-option.is-selected,
+.dash-dropdown .VirtualizedSelectSelectedOption {
+    background: var(--bg3) !important;
+    color: var(--accent) !important;
+}
+.dash-dropdown .Select-value-label,
+.dash-dropdown .Select-placeholder,
+.dash-dropdown .Select-input > input {
+    color: var(--text-1) !important;
+}
+.dash-dropdown .Select-input,
+.dash-dropdown .Select-input input {
+    color: var(--text-1) !important;
 }
 
 /* ---------- Slider (Dash intern) ---------- */
