@@ -149,14 +149,14 @@ def placeholder_strategies():
     """Empty-State für den Strategie-Bereich vor der ersten Berechnung."""
     return html.Div(className="empty-state", children=[
         html.Div("1", className="es-icon", style={"display": "none"}),
-        html.Div("Berechne deine Strategien", style={"fontWeight": "600", "color": "#bac6db"}),
+        html.Div("Berechne deine Strategien", style={"fontWeight": "600", "color": "#d7e0ee"}),
         html.Div("Gib oben einen Betrag ein und klicke auf \"Berechnen\", "
                  "um die Allokation der drei Risikostrategien zu sehen."),
     ])
 
 
 def chart_font():
-    return {"family": "Inter, system-ui, sans-serif", "color": "#bac6db"}
+    return {"family": "Inter, system-ui, sans-serif", "color": "#d7e0ee"}
 
 
 # ---------------------------------------------------------------------------
@@ -436,7 +436,7 @@ def run_dashboard_backtest(n_clicks, amount, years):
             ("p.a. (CAGR)", f"{s['cagr']:+.2f}%", "#e9eef7"),
             ("Max. Drawdown", f"{s['max_drawdown'] * 100:.1f}%", COLOR_HIGH),
             ("Sortino", f"{s['sortino']:.2f}", "#e9eef7"),
-            ("Steuern (26,4 %)", f"€{s['tax']:,.2f}", "#bac6db"),
+            ("Steuern (26,4 %)", f"€{s['tax']:,.2f}", "#d7e0ee"),
         ]
         stat_cards.append(html.Div(className="stat-card",
                                    style={"borderLeft": f"3px solid {color}"}, children=[
@@ -463,7 +463,7 @@ def run_dashboard_backtest(n_clicks, amount, years):
         page_size=12,
         style_table={"overflowX": "auto"},
         style_header={
-            "backgroundColor": "#121b30", "color": "#bac6db",
+            "backgroundColor": "#121b30", "color": "#d7e0ee",
             "fontWeight": "700", "border": "1px solid #22304d",
         },
         style_cell={
@@ -568,7 +568,7 @@ def update_strategies(n_clicks, amount):
                                                  "color": "#101a2e"}),
                             ]),
                             html.P(strat.description, style={
-                                "color": "#bac6db", "fontSize": "13px", "margin": "0 0 8px"}),
+                                "color": "#d7e0ee", "fontSize": "13px", "margin": "0 0 8px"}),
                             html.Div(style={
                                 "display": "flex", "gap": "20px", "marginBottom": "6px",
                                 "fontSize": "13px"}, children=[
@@ -676,7 +676,7 @@ def update_charts(ticker, n_intervals):
                     "font": {"color": "#eef2fa"}},
         legend={"orientation": "h", "y": 1.0, "x": 0.04, "xanchor": "left",
                 "yanchor": "bottom", "bgcolor": "rgba(0,0,0,0)",
-                "font": {"color": "#bac6db"}},
+                "font": {"color": "#d7e0ee"}},
         xaxis={"gridcolor": "#1d2946", "rangeslider": {"visible": True}},
         yaxis={"gridcolor": "#1d2946", "title": "Preis (EUR)"},
     )
@@ -741,7 +741,7 @@ def update_charts(ticker, n_intervals):
                     "font": {"color": "#eef2fa"}},
         legend={"orientation": "h", "y": 1.0, "x": 0.04, "xanchor": "left",
                 "yanchor": "bottom", "bgcolor": "rgba(0,0,0,0)",
-                "font": {"color": "#bac6db"}},
+                "font": {"color": "#d7e0ee"}},
         xaxis={"gridcolor": "#1d2946"}, yaxis={"gridcolor": "#1d2946"},
     )
 

@@ -18,9 +18,9 @@
     --border-strong: #31426b;
 
     /* Text-Hierarchie */
-    --text-1: #eef2fa;
-    --text-2: #bac6db;
-    --text-3: #8b98b3;
+    --text-1: #ffffff;
+    --text-2: #d7e0ee;
+    --text-3: #a4b1c9;
 
     /* Semantik */
     --accent: #00d4ff;
@@ -232,7 +232,7 @@ a { color: var(--accent); text-decoration: none; }
 
 /* ---------- Formulare ---------- */
 .field { margin-bottom: var(--s3); }
-.field label { display: block; font-size: 12.5px; color: var(--text-2); margin-bottom: var(--s1); font-weight: 500; }
+.field label { display: block; font-size: 12.5px; color: var(--text-1); margin-bottom: var(--s1); font-weight: 600; }
 .form-row { display: flex; gap: var(--s3); align-items: flex-end; flex-wrap: wrap; }
 .form-row .grow { flex: 1; min-width: 140px; }
 
@@ -241,12 +241,14 @@ a { color: var(--accent); text-decoration: none; }
     padding: 11px 14px;
     font-family: var(--font);
     font-size: 14.5px;
-    color: var(--text-1);
+    color: #ffffff;
+    font-weight: 600;
     background: var(--bg1);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
+.dash-input::placeholder { color: var(--text-3); font-weight: 400; }
 .dash-input:hover { border-color: var(--border-strong); }
 .dash-input:focus {
     outline: none;
@@ -280,118 +282,107 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 .btn:active { transform: translateY(0); }
 .btn:focus-visible { box-shadow: var(--ring), 0 6px 18px rgba(0, 212, 255, 0.25); }
 
-/* ---------- Dropdown (Dash intern) ---------- */
-.dash-dropdown .Select-control {
+/* ---------- Dropdown (Dash 3.x – neues DOM) ----------
+   Dash 3.x rendert das Dropdown als <button class="dash-dropdown"> mit
+   .dash-dropdown-value/.dash-dropdown-value-item – NICHT als react-select.
+   Ohne Styling ergibt sich Standard-WEISS-auf-WEISS (unlesbar), das beheben wir hier. */
+.dash-dropdown.dash-dropdown {
+    appearance: none;
+    width: 100%;
     background: var(--bg1);
+    color: #ffffff;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    height: auto;
+    padding: 11px 14px;
+    font-family: var(--font);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    line-height: 1.2;
 }
-.dash-dropdown .Select-control:hover { border-color: var(--border-strong); }
-.dash-dropdown .Select-placeholder,
-.dash-dropdown .Select-value,
-.dash-dropdown .Select-input input {
-    color: var(--text-1);
-    line-height: 42px;
+.dash-dropdown.dash-dropdown:hover { border-color: var(--border-strong); }
+.dash-dropdown.dash-dropdown:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--ring);
 }
-.dash-dropdown .Select-value-label { color: var(--text-1) !important; }
-.dash-dropdown .Select-arrow { border-color: var(--text-3) transparent transparent; }
-.dash-dropdown.is-open > .Select-control .Select-arrow { border-color: transparent transparent var(--text-3); }
-.dash-dropdown .Select-menu-outer {
-    background: var(--bg2);
-    border: 1px solid var(--border-strong);
+.dash-dropdown .dash-dropdown-value {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #ffffff;
+    font-weight: 600;
+}
+.dash-dropdown .dash-dropdown-value-item { color: #ffffff; }
+.dash-dropdown .dash-dropdown-trigger-icon { color: var(--text-2); flex: none; }
+/* Dropdown-Liste (Popover) dunkel halten */
+.dash-dropdown [data-state="open"],
+.dash-dropdown .dash-dropdown-popover,
+.dash-dropdown .dash-dropdown-menu,
+.dash-dropdown [role="listbox"] {
+    background: var(--bg2) !important;
+    color: #ffffff !important;
     border-radius: var(--radius-sm);
-    box-shadow: var(--shadow);
-    z-index: 80;
+    border: 1px solid var(--border-strong);
 }
-.dash-dropdown .Select-option {
-    background: transparent;
-    color: var(--text-1);
+.dash-dropdown [role="option"] {
+    color: #ffffff !important;
     padding: 10px 14px;
 }
-.dash-dropdown .Select-option.is-focused { background: var(--accent-soft); color: var(--accent); }
-.dash-dropdown .Select-option.is-selected { background: var(--bg3); color: var(--accent); }
-
-/* Optionsmenü (react-select virtualized) – verhindert weiβe Optionen */
-.dash-dropdown .Select-menu { max-height: 260px; }
-.dash-dropdown .VirtualizedSelectOption,
-.dash-dropdown .VirtualizedSelectDisabledOption {
-    background: var(--bg2);
-    color: var(--text-1);
-    padding: 9px 14px;
-}
-.dash-dropdown .VirtualizedSelectFocusedOption {
-    background: var(--accent-soft);
-    color: var(--accent);
-}
-.dash-dropdown .VirtualizedSelectSelectedOption {
-    background: var(--bg3);
-    color: var(--accent);
-}
-
-/* Schutz: Dash-Dropdowns bleiben auch bei eingeblendeten Menüs dunkel
-   (verhindert weiße Optionen/weißen Control) */
-.dash-dropdown,
-.dash-dropdown *, .dash-dropdown {
-    color: var(--text-1);
-}
-.dash-dropdown .Select-control,
-.dash-dropdown .Select-menu-outer,
-.dash-dropdown .Select-menu,
-.dash-dropdown .VirtualizedSelectMenu {
-    background: var(--bg1) !important;
-    color: var(--text-1) !important;
-}
-.dash-dropdown .Select-option,
-.dash-dropdown .VirtualizedSelectOption,
-.dash-dropdown .VirtualizedSelectDisabledOption {
-    background: var(--bg2) !important;
-    color: var(--text-1) !important;
-}
-.dash-dropdown .Select-option.is-focused,
-.dash-dropdown .VirtualizedSelectFocusedOption {
+.dash-dropdown [role="option"][aria-selected="true"],
+.dash-dropdown [role="option"]:hover,
+.dash-dropdown [role="option"]:focus {
     background: var(--accent-soft) !important;
     color: var(--accent) !important;
 }
-.dash-dropdown .Select-option.is-selected,
-.dash-dropdown .VirtualizedSelectSelectedOption {
-    background: var(--bg3) !important;
-    color: var(--accent) !important;
-}
-.dash-dropdown .Select-value-label,
-.dash-dropdown .Select-placeholder,
-.dash-dropdown .Select-input > input {
-    color: var(--text-1) !important;
-}
-.dash-dropdown .Select-input,
-.dash-dropdown .Select-input input {
-    color: var(--text-1) !important;
-}
 
-/* ---------- Slider (Dash intern) ---------- */
-.slider-wrap { padding: 10px 6px 4px; }
-.slider-wrap .rc-slider-rail { background: var(--bg3); height: 6px; border-radius: 3px; }
-.slider-wrap .rc-slider-track { background: var(--accent); height: 6px; border-radius: 3px; }
-.slider-wrap .rc-slider-handle {
-    width: 18px; height: 18px;
-    margin-top: -6px;
-    border: 3px solid var(--accent);
-    background: #0b1017;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-    opacity: 1;
-}
-.slider-wrap .rc-slider-handle:hover,
-.slider-wrap .rc-slider-handle:focus { border-color: var(--accent); box-shadow: none; }
-.slider-wrap .rc-slider-handle-dragging { border-color: var(--accent); box-shadow: var(--ring) !important; }
-.slider-wrap .rc-slider-mark-text { color: var(--text-3); font-size: 11.5px; }
-.slider-wrap .rc-slider-tooltip-inner {
-    background: var(--text-1);
-    color: var(--bg0);
-    border-radius: var(--radius-xs);
+/* ---------- Slider (Dash 3.x – Radix, neues DOM) ---------- */
+.slider-wrap { padding: 6px 4px 8px; }
+.slider-wrap .dash-slider-container { color: #ffffff; }
+/* Wert-Input rechts neben dem Slider */
+.slider-wrap .dash-slider-container .dash-range-slider-input {
+    background: var(--bg1);
+    color: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 5px 8px;
     font-family: var(--mono);
     font-weight: 600;
+    text-align: center;
 }
-.slider-wrap .rc-slider-tooltip-arrow { border-top-color: var(--text-1); }
+.slider-wrap .dash-slider-track {
+    background: var(--bg3);
+    height: 6px;
+    border-radius: 3px;
+}
+.slider-wrap .dash-slider-range { background: var(--accent); }
+.slider-wrap .dash-slider-thumb {
+    width: 18px; height: 18px;
+    border: 3px solid var(--accent);
+    background: #0b1017;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}
+.slider-wrap .dash-slider-thumb:focus-visible {
+    border-color: var(--accent);
+    box-shadow: var(--ring);
+}
+.slider-wrap .dash-slider-mark {
+    color: var(--text-2);
+    font-size: 11.5px;
+}
+.slider-wrap .dash-slider-tooltip {
+    background: #ffffff;
+    color: #05070d;
+    border-radius: var(--radius-xs);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 3px 8px;
+    box-shadow: var(--shadow);
+}
 
 /* ---------- Split-Balken (Glidepath) ---------- */
 .split-bar { margin-bottom: var(--s3); }
