@@ -10,6 +10,7 @@ from plotly.subplots import make_subplots
 import pandas as pd
 
 from config import config, get_ticker_label, get_company_name
+from fundamentals import get_fundamentals
 from data_loader import DataLoader
 from indicators import TechnicalIndicators
 from signals import SignalGenerator
@@ -143,6 +144,21 @@ def build_signals_table():
             html.Tbody(rows),
         ],
     )
+
+
+def build_fundamentals(ticker):
+    """Kennzahlen-Karte für einen Ticker aus der kostenlosen yfinance-Quelle."""
+    if not ticker:
+        ticker = list(PROCESSED_DATA.keys())[0] if PROCESSED_DATA else "SPY"
+    rows = get_fundamentals(ticker)
+    grid_items = []
+    for row in rows:
+        is_head = row["label"] in ("Unternehmen", "Branche", "Industrie")
+        grid_items.append(html.Div(className="fund-row", children=[
+            html.Span(row["label"], className="fund-key"),
+            html.Span(row["value"], className="fund-val" + (" fund-name" if is_head else "")),
+        ]))
+    return html.Div(children=grid_items)
 
 
 def placeholder_strategies():
@@ -317,6 +333,22 @@ app.layout = html.Div(children=[
                         delay_show=250,
                         children=[dcc.Graph(id="price-chart",
                                             config={"scrollZoom": True})],
+                    ),
+                ]),
+
+                html.Div(className="card", children=[
+                    html.H3("Kennzahlen", className="card-title"),
+                    html.P("Fundamentaldaten (kostenlose yfinance-Quelle, keine Keys).",
+                           className="card-sub"),
+                    dcc.Loading(
+                        id="loading-fundamentals", type="dot", color="#00d4ff",
+                        delay_show=150,
+                        children=[html.Div(
+                            id="fundamentals-output",
+                            className="fundamentals",
+                            children=build_fundamentals(list(PROCESSED_DATA.keys())[0]
+                                                        if PROCESSED_DATA else "SPY"),
+                        )],
                     ),
                 ]),
 
@@ -746,6 +778,17 @@ def update_charts(ticker, n_intervals):
     )
 
     return fig_price, fig_rsi, fig_macd
+
+
+@app.callback(
+    Output("fundamentals-output", "children"),
+    Input("ticker-dropdown", "value"),
+)
+def update_fundamentals(ticker):
+    """Aktualisiert die Kennzahlen-Karte für den ausgewählten Ticker."""
+    if not ticker:
+        ticker = list(PROCESSED_DATA.keys())[0] if PROCESSED_DATA else "SPY"
+    return build_fundamentals(ticker)
 
 
 def create_app():
