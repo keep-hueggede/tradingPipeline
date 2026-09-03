@@ -25,7 +25,7 @@ ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 
 app = dash.Dash(
     __name__,
-    title="Trading Pipeline - Marktanalyse",
+    title="Thaddäus Trader",
     assets_folder=ASSETS_DIR,
     suppress_callback_exceptions=True,
 )
@@ -35,13 +35,13 @@ app.index_string = """<!DOCTYPE html>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Trading Pipeline – Marktanalyse, Investmentstrategien und Backtest-Simulation">
+    <meta name="description" content="Thaddäus Trader – Marktanalyse, Investmentstrategien und Backtest-Simulation">
     <meta name="color-scheme" content="dark">
     {%metas%}
-    <title>Trading Pipeline</title>
+    <title>Thaddäus Trader</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2300d4ff'/%3E%3Cpath d='M25 70 L45 45 L60 58 L78 28' stroke='%23051216' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     {%favicon%}
     {%css%}
@@ -94,22 +94,18 @@ def build_market_chips():
                 html.Div(style={"display": "flex", "alignItems": "center",
                                 "gap": "6px", "justifyContent": "space-between"}, children=[
                     html.Span(ticker, className="cc-ticker"),
-                    html.Span("", className="sig-dot " + dot_cls, title=label),
+                    html.Span("", className="sig-dot " + dot_cls + " cc-signal", title=label),
                 ]),
                 html.Div(get_company_name(ticker), className="cc-name"),
-                html.Div(className="cc-price", children=f"€{close:,.2f}"),
-                html.Div(style={"display": "flex", "justifyContent": "space-between",
-                                "alignItems": "center", "marginTop": "2px"}, children=[
+                html.Div(className="cc-price-line", children=[
+                    html.Span(className="cc-price", children=f"€{close:,.2f}"),
                     html.Span(
                         f"{change:+.2f}%",
-                        className="cc-change",
-                        style={"color": COLOR_LOW if change >= 0 else COLOR_HIGH}
+                        className="cc-change " + ("up" if change > 0 else ("down" if change < 0 else "flat")),
                     ),
-                    html.Span(label, style={
-                        "fontSize": "10.5px", "fontWeight": "600", "letterSpacing": "0.02em",
-                        "color": {"buy": COLOR_LOW, "sell": COLOR_HIGH, "hold": COLOR_MEDIUM}[dot_cls],
-                    }),
                 ]),
+                html.Div(label, className="cc-signal-label",
+                         style={"color": {"buy": COLOR_LOW, "sell": COLOR_HIGH, "hold": COLOR_MEDIUM}[dot_cls]}),
             ],
         ))
     return chips
@@ -189,9 +185,9 @@ app.layout = html.Div(children=[
     # Header
     html.Header(className="app-header", children=[
         html.Div(className="brand", children=[
-            html.Div(className="brand-mark", children="TP"),
+            html.Div(className="brand-mark", children="TT"),
             html.Div(className="brand-text", children=[
-                html.H1("Trading Pipeline"),
+                html.H1("Thaddäus Trader"),
                 html.P("Marktanalyse · Investmentstrategien · Backtest"),
             ]),
         ]),
@@ -370,7 +366,7 @@ app.layout = html.Div(children=[
     ]),
 
     html.Footer(className="app-footer", children=[
-        html.Span("© Trading Pipeline – reine technische Analyse, keine Anlageberatung"),
+        html.Span("© Thaddäus Trader – reine technische Analyse, keine Anlageberatung"),
         html.Span(f"Daten-Refresh alle {config.refresh_interval_seconds}s"),
     ]),
 ])

@@ -17,7 +17,7 @@ def run_backtest(amount=None, years=None):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Trading Pipeline - Marktanalyse & Investmentstrategien"
+        description="Thaddäus Trader - Marktanalyse & Investmentstrategien"
     )
     parser.add_argument(
         "--mode",

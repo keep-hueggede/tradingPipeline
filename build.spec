@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller Spec für die Trading Pipeline (Windows/Linux)
-# Erzeugt ein Einführ-Ausführbares Binary ohne Python-Installation.
+# PyInstaller Spec für Thaddäus Trader (Windows/Linux)
+# Erzeugt ein Einführ-Ausführbares Binary ohne Python-Installation (thaddaeus.exe).
 
 from PyInstaller.utils.hooks import collect_submodules, collect_data_files
 
@@ -44,7 +44,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='TradingPipeline',
+    name='thaddaeus',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
