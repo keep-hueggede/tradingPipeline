@@ -55,10 +55,10 @@ app.index_string = """<!DOCTYPE html>
 </html>"""
 
 
-# Rubriken-Farben (semantisch, deckungsgleich mit Style-Tokens)
-COLOR_LOW = "#2fd18a"      # konservativ
-COLOR_MEDIUM = "#ffc857"   # ausgewogen
-COLOR_HIGH = "#ff5d6c"     # aggressiv
+# Rubriken-Farben (semantisch, deckungsgleich mit Style-Tokens v3)
+COLOR_LOW = "#10b981"      # konservativ / kaufen
+COLOR_MEDIUM = "#f59e0b"   # ausgewogen / halten
+COLOR_HIGH = "#ef4444"     # aggressiv / verkaufen
 RISK_COLORS_LOCAL = {"LOW": COLOR_LOW, "MEDIUM": COLOR_MEDIUM, "HIGH": COLOR_HIGH}
 SIGNAL_MAP = {1: ("buy", "KAUFEN"), (-1): ("sell", "VERKAUFEN"), 0: ("hold", "HALTEN")}
 
@@ -157,18 +157,70 @@ def build_fundamentals(ticker):
     return html.Div(children=grid_items)
 
 
-def placeholder_strategies():
-    """Empty-State für den Strategie-Bereich vor der ersten Berechnung."""
-    return html.Div(className="empty-state", children=[
-        html.Div("1", className="es-icon", style={"display": "none"}),
-        html.Div("Berechne deine Strategien", style={"fontWeight": "600", "color": "#d7e0ee"}),
-        html.Div("Gib oben einen Betrag ein und klicke auf \"Berechnen\", "
-                 "um die Allokation der drei Risikostrategien zu sehen."),
-    ])
+def build_strategy_cards_and_signals(amount=10000):
+    """Erzeugt die initialen Strategie-Karten und Signal-Tabelle für einen Betrag."""
+    if not amount or amount < 100:
+        amount = 10000
+
+    strategies = STRATEGY_ENGINE.get_all_strategies(amount)
+    strategy_cards = []
+    for strat in strategies:
+        color = RISK_COLORS_LOCAL[strat.risk_level]
+        alloc_rows = []
+        for ticker, value in sorted(strat.allocations.items(), key=lambda x: x[1], reverse=True):
+            if value > 0:
+                shares = value / PROCESSED_DATA[ticker]["Close"].iloc[-1]
+                alloc_rows.append(html.Tr([
+                    html.Td([
+                        html.Span(ticker, style={"fontWeight": "700"}),
+                        html.Div(get_company_name(ticker), className="sub"),
+                    ]),
+                    html.Td(f"€{value:,.2f}", className="num"),
+                    html.Td(f"{shares:.2f} Stk.", className="num"),
+                ]))
+
+        card = html.Div(className="strategy-card", style={"borderLeft": f"4px solid {color}"},
+                        children=[
+                            html.Div(className="strategy-card-head", children=[
+                                html.H4(strat.name, style={"color": color}),
+                                html.Span(strat.risk_level, className="risk-chip",
+                                          style={"backgroundColor": color,
+                                                 "color": "#030712"}),
+                            ]),
+                            html.P(strat.description, style={
+                                "color": "#e2e8f0", "fontSize": "13px", "margin": "0 0 10px"}),
+                            html.Div(style={
+                                "display": "flex", "gap": "20px", "marginBottom": "8px",
+                                "fontSize": "13px"}, children=[
+                                html.Span(children=[
+                                    html.Span("Volatilität: ", style={"color": "#94a3b8"}),
+                                    html.Span(f"{strat.expected_volatility*100:.1f}%",
+                                              style={"color": "#f8fafc", "fontWeight": "700"}),
+                                ]),
+                                html.Span(children=[
+                                    html.Span("Erwartete Rendite: ", style={"color": "#94a3b8"}),
+                                    html.Span(strat.potential_return,
+                                              style={"color": "#f8fafc", "fontWeight": "700"}),
+                                ]),
+                            ]),
+                            html.Table(className="doc-table", children=[
+                                html.Thead(html.Tr([
+                                    html.Th("Ticker"), html.Th("Betrag", className="num"),
+                                    html.Th("Anteil", className="num"),
+                                ])),
+                                html.Tbody(alloc_rows),
+                            ]),
+                        ])
+        strategy_cards.append(card)
+
+    header = html.H3("Investmentstrategien", className="card-title",
+                     style={"margin": "0 0 6px"})
+    signals_table = build_signals_table()
+    return [html.Div(style={"display": "flex", "flexDirection": "column"}, children=[header] + strategy_cards)], signals_table
 
 
 def chart_font():
-    return {"family": "Inter, system-ui, sans-serif", "color": "#d7e0ee"}
+    return {"family": "Inter, system-ui, sans-serif", "color": "#f8fafc"}
 
 
 # ---------------------------------------------------------------------------
@@ -298,7 +350,7 @@ app.layout = html.Div(children=[
 
                 # Strategien
                 html.Section(id="strategies-output", className="col", style={"gap": "12px"},
-                             children=placeholder_strategies()),
+                             children=build_strategy_cards_and_signals(10000)[0]),
 
                 # Signale
                 html.Section(className="card", children=[
@@ -456,18 +508,18 @@ def run_dashboard_backtest(n_clicks, amount, years):
     stat_cards = []
     for risk in RISK_ORDER:
         s = stats[risk]
-        color = RISK_COLORS.get(risk, RISK_COLORS_LOCAL.get(risk, "#00d4ff"))
+        color = RISK_COLORS_LOCAL.get(risk, RISK_COLORS.get(risk, "#00d4ff"))
         rows = [
-            ("Endstand", f"€{s['final']:,.2f}", "#e9eef7"),
+            ("Endstand", f"€{s['final']:,.2f}", "#f8fafc"),
             ("Gewinn", f"€{s['growth']:+,.2f}", COLOR_LOW),
-            ("Gesamtrendite", f"{s['total_return']:+.1f}%", "#e9eef7"),
-            ("p.a. (CAGR)", f"{s['cagr']:+.2f}%", "#e9eef7"),
+            ("Gesamtrendite", f"{s['total_return']:+.1f}%", "#f8fafc"),
+            ("p.a. (CAGR)", f"{s['cagr']:+.2f}%", "#f8fafc"),
             ("Max. Drawdown", f"{s['max_drawdown'] * 100:.1f}%", COLOR_HIGH),
-            ("Sortino", f"{s['sortino']:.2f}", "#e9eef7"),
-            ("Steuern (26,4 %)", f"€{s['tax']:,.2f}", "#d7e0ee"),
+            ("Sortino", f"{s['sortino']:.2f}", "#f8fafc"),
+            ("Steuern (26,4 %)", f"€{s['tax']:,.2f}", "#e2e8f0"),
         ]
         stat_cards.append(html.Div(className="stat-card",
-                                   style={"borderLeft": f"3px solid {color}"}, children=[
+                                   style={"borderLeft": f"4px solid {color}"}, children=[
             html.H4(s["name"], style={"color": color}),
             html.Div([html.Div([html.Span(k, className="key"),
                                 html.Span(v, className="val", style={"color": c})],
@@ -491,33 +543,33 @@ def run_dashboard_backtest(n_clicks, amount, years):
         page_size=12,
         style_table={"overflowX": "auto"},
         style_header={
-            "backgroundColor": "#121b30", "color": "#d7e0ee",
-            "fontWeight": "700", "border": "1px solid #22304d",
+            "backgroundColor": "#121d33", "color": "#f8fafc",
+            "fontWeight": "700", "border": "1px solid #26354d",
         },
         style_cell={
-            "backgroundColor": "#101a2e", "color": "#e9eef7",
-            "border": "1px solid #1c2944", "textAlign": "right",
+            "backgroundColor": "#111827", "color": "#f8fafc",
+            "border": "1px solid #1c2a42", "textAlign": "right",
             "fontFamily": "'SF Mono', Consolas, monospace", "fontSize": "13px",
         },
         style_cell_conditional=[{"if": {"column_id": "Datum"}, "textAlign": "left"}],
         style_data_conditional=[
-            {"if": {"row_index": "odd"}, "backgroundColor": "#131e35"},
-            {"if": {"column_id": "Konservativ"}, "color": COLOR_LOW},
-            {"if": {"column_id": "Ausgewogen"}, "color": COLOR_MEDIUM},
-            {"if": {"column_id": "Aggressiv"}, "color": COLOR_HIGH},
+            {"if": {"row_index": "odd"}, "backgroundColor": "#162032"},
+            {"if": {"column_id": "Konservativ"}, "color": COLOR_LOW, "fontWeight": "700"},
+            {"if": {"column_id": "Ausgewogen"}, "color": COLOR_MEDIUM, "fontWeight": "700"},
+            {"if": {"column_id": "Aggressiv"}, "color": COLOR_HIGH, "fontWeight": "700"},
         ],
     )
 
     return html.Div(style={"display": "flex", "flexDirection": "column", "gap": "20px"}, children=[
         html.Div(className="meta-row", children=[
             html.Span("Betrag: "),
-            html.Span(f"€{amount:,.2f} monatlich", style={"color": "#e9eef7", "fontWeight": "600"}),
+            html.Span(f"€{amount:,.2f} monatlich", style={"color": "#f8fafc", "fontWeight": "700"}),
             html.Span("|", style={"opacity": "0.4"}),
             html.Span("Zeitraum: "),
-            html.Span(f"{result['years']:.1f} Jahre", style={"color": "#e9eef7", "fontWeight": "600"}),
+            html.Span(f"{result['years']:.1f} Jahre", style={"color": "#f8fafc", "fontWeight": "700"}),
             html.Span("|", style={"opacity": "0.4"}),
             html.Span("Einzahlungen gesamt: "),
-            html.Span(f"€{result['total_contributed']:,.2f}", style={"color": "#e9eef7", "fontWeight": "600"}),
+            html.Span(f"€{result['total_contributed']:,.2f}", style={"color": "#f8fafc", "fontWeight": "700"}),
         ]),
         html.Div(className="stat-grid", children=stat_cards),
         dcc.Graph(id="backtest-graph", figure=result["figure"], config={"scrollZoom": False}),
@@ -566,66 +618,7 @@ def update_strategies(n_clicks, amount):
     PROCESSED_DATA = data_manager.get_data()
     STRATEGY_ENGINE = data_manager.get_strategy_engine()
 
-    if n_clicks == 0 or not amount or amount < 100:
-        amount = 10000
-
-    strategies = STRATEGY_ENGINE.get_all_strategies(amount)
-
-    strategy_cards = []
-    for strat in strategies:
-        color = RISK_COLORS_LOCAL[strat.risk_level]
-        alloc_rows = []
-        for ticker, value in sorted(strat.allocations.items(), key=lambda x: x[1], reverse=True):
-            if value > 0:
-                shares = value / PROCESSED_DATA[ticker]["Close"].iloc[-1]
-                alloc_rows.append(html.Tr([
-                    html.Td([
-                        html.Span(ticker, style={"fontWeight": "600"}),
-                        html.Div(get_company_name(ticker), className="sub"),
-                    ]),
-                    html.Td(f"€{value:,.2f}", className="num"),
-                    html.Td(f"{shares:.2f} Stk.", className="num"),
-                ]))
-
-        card = html.Div(className="strategy-card", style={"borderLeft": f"3px solid {color}"},
-                        children=[
-                            html.Div(className="strategy-card-head", children=[
-                                html.H4(strat.name, style={"color": color}),
-                                html.Span(strat.risk_level, className="risk-chip",
-                                          style={"backgroundColor": color,
-                                                 "color": "#101a2e"}),
-                            ]),
-                            html.P(strat.description, style={
-                                "color": "#d7e0ee", "fontSize": "13px", "margin": "0 0 8px"}),
-                            html.Div(style={
-                                "display": "flex", "gap": "20px", "marginBottom": "6px",
-                                "fontSize": "13px"}, children=[
-                                html.Span(children=[
-                                    html.Span("Volatilität: ", style={"color": "#5f6d89"}),
-                                    html.Span(f"{strat.expected_volatility*100:.1f}%",
-                                              style={"color": "#e9eef7", "fontWeight": "600"}),
-                                ]),
-                                html.Span(children=[
-                                    html.Span("Erwartete Rendite: ", style={"color": "#5f6d89"}),
-                                    html.Span(strat.potential_return,
-                                              style={"color": "#e9eef7", "fontWeight": "600"}),
-                                ]),
-                            ]),
-                            html.Table(className="doc-table", children=[
-                                html.Thead(html.Tr([
-                                    html.Th("Ticker"), html.Th("Betrag", className="num"),
-                                    html.Th("Anteil", className="num"),
-                                ])),
-                                html.Tbody(alloc_rows),
-                            ]),
-                        ])
-        strategy_cards.append(card)
-
-    header = html.H3("Investmentstrategien", className="card-title",
-                     style={"margin": "0 0 6px"})
-    signals_table = build_signals_table()
-    return ([html.Div(style={"display": "flex", "flexDirection": "column"}, children=[header] + strategy_cards)],
-            signals_table)
+    return build_strategy_cards_and_signals(amount)
 
 
 @app.callback(
@@ -646,33 +639,37 @@ def update_charts(ticker, n_intervals):
 
     df = PROCESSED_DATA[ticker]
     font = chart_font()
-    paper = "#141d33"
+    paper = "#111827"
+    plot_bg = "#0d1526"
+    grid_col = "#1e2d45"
+    hover_bg = "#182642"
+    hover_border = "#384d70"
 
     # ----- Preisdiagramm (Kauf-/Verkaufssignale inkl. Bollinger) -----
     fig_price = make_subplots(specs=[[{"secondary_y": False}]])
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["Close"], name="Close",
-        line={"color": "#00d4ff", "width": 2},
+        line={"color": "#00d4ff", "width": 2.2},
         hovertemplate="%{y:,.2f}€<extra></extra>",
     ))
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["SMA_Short"], name=f"SMA {config.sma_short}",
-        line={"color": "#ffc857", "width": 1.4, "dash": "dot"},
+        line={"color": COLOR_MEDIUM, "width": 1.5, "dash": "dot"},
         hovertemplate="%{y:,.2f}€<extra></extra>",
     ))
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["SMA_Long"], name=f"SMA {config.sma_long}",
-        line={"color": "#ff5d6c", "width": 1.4, "dash": "dot"},
+        line={"color": COLOR_HIGH, "width": 1.5, "dash": "dot"},
         hovertemplate="%{y:,.2f}€<extra></extra>",
     ))
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["BB_Upper"], name="BB Upper",
-        line={"color": "#31426b", "width": 1}, showlegend=False
+        line={"color": "#384d70", "width": 1}, showlegend=False
     ))
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["BB_Lower"], name="BB Lower",
-        line={"color": "#31426b", "width": 1}, showlegend=False,
-        fill="tonexty", fillcolor="rgba(49, 66, 107, 0.15)",
+        line={"color": "#384d70", "width": 1}, showlegend=False,
+        fill="tonexty", fillcolor="rgba(56, 77, 112, 0.2)",
     ))
 
     buy = df[df["Signal_Combined"] == 1]
@@ -680,63 +677,63 @@ def update_charts(ticker, n_intervals):
     if not buy.empty:
         fig_price.add_trace(go.Scatter(
             x=buy.index, y=buy["Close"], mode="markers", name="Kaufen",
-            marker={"symbol": "triangle-up", "size": 12, "color": "#2fd18a"},
-            hovertemplate="%{y:,.2f}€ · Signal<extra></extra>",
+            marker={"symbol": "triangle-up", "size": 13, "color": COLOR_LOW},
+            hovertemplate="%{y:,.2f}€ · Signal Kaufen<extra></extra>",
         ))
     if not sell.empty:
         fig_price.add_trace(go.Scatter(
             x=sell.index, y=sell["Close"], mode="markers", name="Verkaufen",
-            marker={"symbol": "triangle-down", "size": 12, "color": "#ff5d6c"},
-            hovertemplate="%{y:,.2f}€ · Signal<extra></extra>",
+            marker={"symbol": "triangle-down", "size": 13, "color": COLOR_HIGH},
+            hovertemplate="%{y:,.2f}€ · Signal Verkaufen<extra></extra>",
         ))
 
     fig_price.update_layout(
         title=dict(
             text=f"{get_ticker_label(ticker)} – Preisentwicklung",
-            font=dict(family="Inter, system-ui, sans-serif", size=15, color="#eef2fa"),
+            font=dict(family="Inter, system-ui, sans-serif", size=15, color="#f8fafc"),
             x=0.04, y=0.99, xanchor="left", yanchor="top",
         ),
         template="plotly_dark", font=font,
-        paper_bgcolor=paper, plot_bgcolor="#0f1728",
+        paper_bgcolor=paper, plot_bgcolor=plot_bg,
         height=440, margin={"l": 48, "r": 16, "t": 74, "b": 40},
         hovermode="x unified",
-        hoverlabel={"bgcolor": "#1d2946", "bordercolor": "#31426b",
-                    "font": {"color": "#eef2fa"}},
+        hoverlabel={"bgcolor": hover_bg, "bordercolor": hover_border,
+                    "font": {"color": "#f8fafc"}},
         legend={"orientation": "h", "y": 1.0, "x": 0.04, "xanchor": "left",
                 "yanchor": "bottom", "bgcolor": "rgba(0,0,0,0)",
-                "font": {"color": "#d7e0ee"}},
-        xaxis={"gridcolor": "#1d2946", "rangeslider": {"visible": True}},
-        yaxis={"gridcolor": "#1d2946", "title": "Preis (EUR)"},
+                "font": {"color": "#e2e8f0"}},
+        xaxis={"gridcolor": grid_col, "rangeslider": {"visible": True}},
+        yaxis={"gridcolor": grid_col, "title": "Preis (EUR)"},
     )
-    fig_price.update_xaxes(showspikes=True, spikecolor="#31426b", spikethickness=1)
+    fig_price.update_xaxes(showspikes=True, spikecolor="#384d70", spikethickness=1)
 
     # ----- RSI -----
     fig_rsi = go.Figure()
     fig_rsi.add_trace(go.Scatter(
-        x=df.index, y=df["RSI"], name="RSI", line={"color": "#8b97ff", "width": 2},
+        x=df.index, y=df["RSI"], name="RSI", line={"color": "#a5b4fc", "width": 2},
         hovertemplate="RSI %{y:.1f}<extra></extra>",
     ))
-    fig_rsi.add_hrect(y0=30, y1=70, fillcolor="rgba(139, 151, 255, 0.07)",
+    fig_rsi.add_hrect(y0=30, y1=70, fillcolor="rgba(165, 180, 252, 0.08)",
                       line_width=0)
-    fig_rsi.add_hline(y=70, line_dash="dash", line_color="#ff5d6c",
+    fig_rsi.add_hline(y=70, line_dash="dash", line_color=COLOR_HIGH,
                       annotation_text="Überkauft",
-                      annotation_font_color="#ff5d6c")
-    fig_rsi.add_hline(y=30, line_dash="dash", line_color="#2fd18a",
+                      annotation_font_color=COLOR_HIGH)
+    fig_rsi.add_hline(y=30, line_dash="dash", line_color=COLOR_LOW,
                       annotation_text="Überverkauft",
-                      annotation_font_color="#2fd18a")
+                      annotation_font_color=COLOR_LOW)
     fig_rsi.update_layout(
         title=dict(
             text="RSI (Relative Strength Index)",
-            font=dict(family="Inter, system-ui, sans-serif", size=14, color="#eef2fa"),
+            font=dict(family="Inter, system-ui, sans-serif", size=14, color="#f8fafc"),
             x=0.04, y=0.99, xanchor="left", yanchor="top",
         ),
         template="plotly_dark", font=font,
-        paper_bgcolor=paper, plot_bgcolor="#0f1728",
+        paper_bgcolor=paper, plot_bgcolor=plot_bg,
         height=280, margin={"l": 48, "r": 16, "t": 38, "b": 30},
         hovermode="x unified",
-        hoverlabel={"bgcolor": "#1d2946", "bordercolor": "#31426b",
-                    "font": {"color": "#eef2fa"}},
-        xaxis={"gridcolor": "#1d2946"}, yaxis={"gridcolor": "#1d2946", "range": [0, 100]},
+        hoverlabel={"bgcolor": hover_bg, "bordercolor": hover_border,
+                    "font": {"color": "#f8fafc"}},
+        xaxis={"gridcolor": grid_col}, yaxis={"gridcolor": grid_col, "range": [0, 100]},
         showlegend=False,
     )
 
@@ -744,7 +741,7 @@ def update_charts(ticker, n_intervals):
     fig_macd = go.Figure()
     fig_macd.add_trace(go.Bar(
         x=df.index, y=df["MACD_Histogram"], name="Histogram",
-        marker_color="rgba(0, 212, 255, 0.3)",
+        marker_color="rgba(0, 212, 255, 0.35)",
     ))
     fig_macd.add_trace(go.Scatter(
         x=df.index, y=df["MACD"], name="MACD", line={"color": "#00d4ff", "width": 1.8},
@@ -752,25 +749,25 @@ def update_charts(ticker, n_intervals):
     ))
     fig_macd.add_trace(go.Scatter(
         x=df.index, y=df["MACD_Signal"], name="Signal",
-        line={"color": "#ffc857", "width": 1.4},
+        line={"color": COLOR_MEDIUM, "width": 1.4},
     ))
-    fig_macd.add_hline(y=0, line_color="#31426b", line_dash="dot")
+    fig_macd.add_hline(y=0, line_color="#384d70", line_dash="dot")
     fig_macd.update_layout(
         title=dict(
             text="MACD",
-            font=dict(family="Inter, system-ui, sans-serif", size=14, color="#eef2fa"),
+            font=dict(family="Inter, system-ui, sans-serif", size=14, color="#f8fafc"),
             x=0.04, y=0.99, xanchor="left", yanchor="top",
         ),
         template="plotly_dark", font=font,
-        paper_bgcolor=paper, plot_bgcolor="#0f1728",
+        paper_bgcolor=paper, plot_bgcolor=plot_bg,
         height=280, margin={"l": 48, "r": 16, "t": 68, "b": 30},
         hovermode="x unified",
-        hoverlabel={"bgcolor": "#1d2946", "bordercolor": "#31426b",
-                    "font": {"color": "#eef2fa"}},
+        hoverlabel={"bgcolor": hover_bg, "bordercolor": hover_border,
+                    "font": {"color": "#f8fafc"}},
         legend={"orientation": "h", "y": 1.0, "x": 0.04, "xanchor": "left",
                 "yanchor": "bottom", "bgcolor": "rgba(0,0,0,0)",
-                "font": {"color": "#d7e0ee"}},
-        xaxis={"gridcolor": "#1d2946"}, yaxis={"gridcolor": "#1d2946"},
+                "font": {"color": "#e2e8f0"}},
+        xaxis={"gridcolor": grid_col}, yaxis={"gridcolor": grid_col},
     )
 
     return fig_price, fig_rsi, fig_macd

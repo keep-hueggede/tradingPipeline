@@ -1,0 +1,79 @@
+import unittest
+import os
+import sys
+
+# Standard Pfad hinzufügen
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from data_manager import DataManager
+from app import (
+    run_dashboard_backtest,
+    update_split,
+    update_strategies,
+    update_charts,
+    select_ticker_from_overview,
+    build_fundamentals,
+)
+
+
+class TestUIPersistence(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data_manager = DataManager()
+        cls.data_manager.load_initial()
+
+    def test_data_manager_persistence(self):
+        """Prüft, ob der DataManager Daten dauerhaft vorhält und bereitstellt."""
+        data = self.data_manager.get_data()
+        self.assertIsNotNone(data)
+        self.assertIn("SPY", data)
+        self.assertIn("AAPL", data)
+        self.assertFalse(data["SPY"].empty)
+
+        status = self.data_manager.get_status()
+        self.assertIn("last_update", status)
+        self.assertEqual(status["refresh_interval"], 300)
+
+    def test_backtest_callback_persistence(self):
+        """Prüft, ob der Backtest-Callback bei Benutzereingabe Ergebnisse korrekt berechnet."""
+        output = run_dashboard_backtest(n_clicks=1, amount=250, years=3)
+        self.assertIsNotNone(output)
+        # Überprüfe Struktur des Rückgabe-Layouts
+        self.assertEqual(len(output.children), 4)
+
+    def test_strategy_and_signals_callback(self):
+        """Prüft, ob Strategieallokationen und Signaltabelle konsistent erzeugt werden."""
+        strats, sigs = update_strategies(n_clicks=1, amount=15000)
+        self.assertIsNotNone(strats)
+        self.assertIsNotNone(sigs)
+        self.assertEqual(len(strats), 1)
+
+    def test_split_callback(self):
+        """Prüft, ob der Glidepath-Split für verschiedene Jahre berechnet wird."""
+        bars_20 = update_split(20)
+        self.assertEqual(len(bars_20), 3)
+
+        bars_5 = update_split(5)
+        self.assertEqual(len(bars_5), 3)
+
+    def test_charts_high_contrast_theme(self):
+        """Prüft, ob Plotly Charts mit dem neuen High-Contrast Thema erzeugt werden."""
+        fig_price, fig_rsi, fig_macd = update_charts("AAPL", n_intervals=0)
+        self.assertIsNotNone(fig_price)
+        self.assertIsNotNone(fig_rsi)
+        self.assertIsNotNone(fig_macd)
+
+        # Prüfe Farbschema
+        self.assertEqual(fig_price.layout.paper_bgcolor, "#111827")
+        self.assertEqual(fig_price.layout.plot_bgcolor, "#0d1526")
+        self.assertEqual(fig_rsi.layout.paper_bgcolor, "#111827")
+
+    def test_fundamentals_rendering(self):
+        """Prüft das Rendering der Fundamentaldaten."""
+        fund_div = build_fundamentals("MSFT")
+        self.assertIsNotNone(fund_div)
+        self.assertGreater(len(fund_div.children), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
