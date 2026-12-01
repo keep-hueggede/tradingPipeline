@@ -18,7 +18,7 @@ from signals import SignalGenerator
 from strategies import StrategyEngine
 
 RISK_NAMES = {"LOW": "Konservativ", "MEDIUM": "Ausgewogen", "HIGH": "Aggressiv"}
-RISK_COLORS = {"LOW": "#28a745", "MEDIUM": "#ffc107", "HIGH": "#dc3545"}
+RISK_COLORS = {"LOW": "#10b981", "MEDIUM": "#f59e0b", "HIGH": "#ef4444"}
 RISK_ORDER = ["LOW", "MEDIUM", "HIGH"]
 
 # Cache für historische Daten (Key: Jahre) – vermeidet doppelte Downloads
@@ -300,30 +300,30 @@ def build_plotly_backtest_figure(monthly: Dict[str, pd.Series], baseline: pd.Ser
     fig.add_trace(go.Scatter(
         x=baseline.index, y=baseline.values, mode="lines",
         name="Nur Einzahlungen (Basis)",
-        line={"color": "#888888", "width": 1.5, "dash": "dash"}
+        line={"color": "#94a3b8", "width": 1.5, "dash": "dash"}
     ))
 
     fig.update_layout(
         title=dict(
             text=f"Backtest: {contributed:.0f} EUR monatlich über {years:.1f} Jahre "
                  f"(Ticker: {', '.join(tickers)})",
-            font=dict(family="Inter, system-ui, sans-serif", size=15, color="#eef2fa"),
+            font=dict(family="Inter, system-ui, sans-serif", size=15, color="#f8fafc"),
             x=0.04, y=0.99, xanchor="left", yanchor="top",
         ),
         template="plotly_dark",
-        paper_bgcolor="#141d33",
-        plot_bgcolor="#0f1728",
+        paper_bgcolor="#111827",
+        plot_bgcolor="#0d1526",
         height=460,
         margin={"l": 50, "r": 20, "t": 52, "b": 46},
         hovermode="x unified",
-        hoverlabel={"bgcolor": "#1d2946", "bordercolor": "#31426b",
-                    "font": {"family": "Inter, system-ui, sans-serif", "color": "#eef2fa"}},
-        xaxis={"gridcolor": "#1d2946", "title": dict(text="Datum", font=dict(color="#8b98b3"))},
-        yaxis={"gridcolor": "#1d2946",
-               "title": dict(text="Kontostand (EUR)", font=dict(color="#8b98b3"))},
+        hoverlabel={"bgcolor": "#182642", "bordercolor": "#384d70",
+                    "font": {"family": "Inter, system-ui, sans-serif", "color": "#f8fafc"}},
+        xaxis={"gridcolor": "#1e2d45", "title": dict(text="Datum", font=dict(color="#94a3b8"))},
+        yaxis={"gridcolor": "#1e2d45",
+               "title": dict(text="Kontostand (EUR)", font=dict(color="#94a3b8"))},
         legend={"orientation": "h", "x": 0, "y": 1.14, "xanchor": "left",
                 "yanchor": "top", "bgcolor": "rgba(0,0,0,0)",
-                "font": {"color": "#bac6db"}},
+                "font": {"color": "#e2e8f0"}},
     )
     return fig
 

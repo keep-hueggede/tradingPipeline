@@ -69,6 +69,7 @@ class TestMarketChips(_SyntheticData):
         self.assertTrue(price.children.startswith("104,00"), price.children)
 
 
+from backtest import RISK_COLORS, build_plotly_backtest_figure
 from strategies import StrategyEngine
 
 
@@ -129,6 +130,20 @@ class TestLayout(unittest.TestCase):
         for input_id in ("investment-amount", "split-years", "backtest-amount",
                          "backtest-years", "ticker-dropdown"):
             self.assertTrue(components[input_id].persistence, input_id)
+
+
+class TestBacktestFigure(unittest.TestCase):
+    def test_figure_uses_design_tokens(self):
+        index = pd.date_range("2026-01-31", periods=3, freq="ME")
+        monthly = {risk: pd.Series([100.0, 110.0, 120.0], index=index)
+                   for risk in RISK_COLORS}
+        figure = build_plotly_backtest_figure(
+            monthly, monthly["LOW"], contributed=100.0, years=1.0, tickers=["SPY"]
+        )
+        self.assertEqual(figure.layout.paper_bgcolor, "#111827")
+        self.assertEqual(figure.layout.plot_bgcolor, "#0d1526")
+        self.assertEqual(RISK_COLORS["LOW"], "#10b981")
+        self.assertEqual(RISK_COLORS["HIGH"], "#ef4444")
 
 
 class TestBacktestExport(unittest.TestCase):
