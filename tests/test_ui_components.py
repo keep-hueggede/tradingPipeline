@@ -69,6 +69,33 @@ class TestMarketChips(_SyntheticData):
         self.assertTrue(price.children.startswith("104,00"), price.children)
 
 
+from strategies import StrategyEngine
+
+
+class TestStrategyCards(_SyntheticData):
+    def setUp(self):
+        super().setUp()
+        self._engine = app_module.STRATEGY_ENGINE
+        app_module.STRATEGY_ENGINE = StrategyEngine(app_module.PROCESSED_DATA)
+
+    def tearDown(self):
+        app_module.STRATEGY_ENGINE = self._engine
+        super().tearDown()
+
+    def test_cards_show_allocation_bar_and_cash_share(self):
+        container, signals = app_module.build_strategy_cards_and_signals(10000)
+        cards = container[0].children[1:]
+        self.assertEqual(len(cards), 3)
+        for card in cards:
+            classes = [child.className for child in card.children
+                       if getattr(child, "className", None)]
+            self.assertIn("alloc-bar", classes)
+            self.assertIn("alloc-details", classes)
+        balanced = str(cards[1])
+        self.assertIn("Cash:", balanced)
+        self.assertIn("100 %", balanced)
+
+
 class TestStatusPill(unittest.TestCase):
     def test_auto_refresh_returns_pill_class_and_chips(self):
         pill, cls, chips = app_module.auto_refresh(0, 0)

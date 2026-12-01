@@ -205,6 +205,45 @@ def build_fundamentals(ticker):
     return html.Div(children=grid_items)
 
 
+ALLOC_COLORS = ["#00d4ff", "#38bdf8", "#818cf8", "#c084fc", "#f59e0b",
+                "#10b981", "#ef4444", "#94a3b8"]
+
+
+def _allocation_children(strat, amount):
+    """Allokationsbalken plus Investiert-/Cash-Zusammenfassung einer Strategie."""
+    positions = sorted(((t, v) for t, v in strat.allocations.items() if v > 0),
+                       key=lambda item: item[1], reverse=True)
+    invested = sum(v for _, v in positions)
+    cash = max(0.0, amount - invested)
+    segments = []
+    for index, (ticker, value) in enumerate(positions):
+        pct = value / amount * 100 if amount else 0
+        segments.append(html.Div(
+            className="alloc-seg",
+            title=f"{ticker}: {format_currency(value)} ({pct:.1f} %)",
+            style={"width": f"{pct}%", "background": ALLOC_COLORS[index % len(ALLOC_COLORS)]},
+        ))
+    if cash > 0.005:
+        segments.append(html.Div(
+            className="alloc-seg alloc-cash",
+            title=f"Cash: {format_currency(cash)}",
+            style={"width": f"{cash / amount * 100 if amount else 0}%"},
+        ))
+
+    summary = html.Div(className="alloc-summary", children=[
+        html.Span(children=[
+            html.Span("Investiert: ", className="alloc-key"),
+            html.Span(format_currency(invested), className="alloc-val"),
+        ]),
+        html.Span(children=[
+            html.Span("Cash: ", className="alloc-key"),
+            html.Span(f"{format_currency(cash)} ({cash / amount * 100 if amount else 0:.0f} %)",
+                      className="alloc-val"),
+        ]),
+    ])
+    return summary, html.Div(className="alloc-bar", children=segments)
+
+
 def build_strategy_cards_and_signals(amount=10000):
     """Erzeugt die initialen Strategie-Karten und Signal-Tabelle für einen Betrag."""
     if not amount or amount < 100:
@@ -223,9 +262,11 @@ def build_strategy_cards_and_signals(amount=10000):
                         html.Span(ticker, style={"fontWeight": "700"}),
                         html.Div(get_company_name(ticker), className="sub"),
                     ]),
-                    html.Td(f"€{value:,.2f}", className="num"),
+                    html.Td(format_currency(value), className="num"),
+                    html.Td(f"{value / amount * 100:.1f} %", className="num"),
                     html.Td(f"{shares:.2f} Stk.", className="num"),
                 ]))
+        summary, bar = _allocation_children(strat, amount)
 
         card = html.Div(className="strategy-card", style={"borderLeft": f"4px solid {color}"},
                         children=[
@@ -251,12 +292,20 @@ def build_strategy_cards_and_signals(amount=10000):
                                               style={"color": "#f8fafc", "fontWeight": "700"}),
                                 ]),
                             ]),
-                            html.Table(className="doc-table", children=[
-                                html.Thead(html.Tr([
-                                    html.Th("Ticker"), html.Th("Betrag", className="num"),
-                                    html.Th("Anteil", className="num"),
-                                ])),
-                                html.Tbody(alloc_rows),
+                            summary,
+                            bar,
+                            html.Details(className="alloc-details", children=[
+                                html.Summary("Positionen anzeigen"),
+                                html.Table(className="doc-table", children=[
+                                    html.Thead(html.Tr([
+                                        html.Th("Ticker"), html.Th("Betrag", className="num"),
+                                        html.Th("Anteil", className="num"),
+                                        html.Th("Stück", className="num"),
+                                    ])),
+                                    html.Tbody(alloc_rows or [html.Tr(html.Td(
+                                        "Keine Positionen – Kapital bleibt in Cash.",
+                                        colSpan=4))]),
+                                ]),
                             ]),
                         ])
         strategy_cards.append(card)
