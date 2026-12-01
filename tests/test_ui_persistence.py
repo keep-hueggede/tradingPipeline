@@ -79,6 +79,14 @@ class TestUIPersistence(unittest.TestCase):
         self.assertEqual(fig_price.layout.plot_bgcolor, "#0d1526")
         self.assertEqual(fig_rsi.layout.paper_bgcolor, "#111827")
 
+    def test_chart_overlays_can_be_hidden(self):
+        """Die Overlay-Schalter entfernen SMAs, Bollinger und Signale."""
+        fig_plain, _, _ = update_charts("AAPL", n_intervals=0, overlays=[])
+        fig_full, _, _ = update_charts("AAPL", n_intervals=0,
+                                       overlays=["sma", "bb", "signals"])
+        self.assertEqual(len(fig_plain.data), 1)
+        self.assertGreater(len(fig_full.data), len(fig_plain.data))
+
     def test_fundamentals_rendering(self):
         """Prüft das Rendering der Fundamentaldaten."""
         fund_div = build_fundamentals("MSFT")

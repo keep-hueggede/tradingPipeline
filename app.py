@@ -556,6 +556,17 @@ app.layout = html.Div(children=[
                         html.H3("Kursverlauf", className="card-title"),
                         html.P("Die Diagramme werden live aktualisiert.",
                                className="card-sub"),
+                        dcc.Checklist(
+                            id="price-overlays",
+                            options=[
+                                {"label": "SMA", "value": "sma"},
+                                {"label": "Bollinger", "value": "bb"},
+                                {"label": "Signale", "value": "signals"},
+                            ],
+                            value=["sma", "bb", "signals"],
+                            className="overlay-toggles",
+                            persistence=True, persistence_type="local",
+                        ),
                     ]),
                     dcc.Dropdown(
                         id="ticker-dropdown",
@@ -877,8 +888,9 @@ def update_strategies(n_clicks, n_intervals, amount):
     Output("macd-chart", "figure"),
     Input("ticker-dropdown", "value"),
     Input("auto-refresh-interval", "n_intervals"),
+    Input("price-overlays", "value"),
 )
-def update_charts(ticker, n_intervals):
+def update_charts(ticker, n_intervals, overlays=None):
     """Aktualisiert die Charts für den ausgewählten Ticker."""
     global PROCESSED_DATA
 
@@ -886,6 +898,9 @@ def update_charts(ticker, n_intervals):
 
     if not ticker or ticker not in PROCESSED_DATA:
         ticker = list(PROCESSED_DATA.keys())[0]
+
+    if overlays is None:
+        overlays = ["sma", "bb", "signals"]
 
     df = PROCESSED_DATA[ticker]
     symbol = price_symbol(ticker)
@@ -896,47 +911,50 @@ def update_charts(ticker, n_intervals):
     hover_bg = "#182642"
     hover_border = "#384d70"
 
-    # ----- Preisdiagramm (Kauf-/Verkaufssignale inkl. Bollinger) -----
+    # ----- Preisdiagramm (Overlays zuschaltbar) -----
     fig_price = make_subplots(specs=[[{"secondary_y": False}]])
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["Close"], name="Close",
         line={"color": "#00d4ff", "width": 2.2},
         hovertemplate=f"%{{y:,.2f}} {symbol}<extra></extra>",
     ))
-    fig_price.add_trace(go.Scatter(
-        x=df.index, y=df["SMA_Short"], name=f"SMA {config.sma_short}",
-        line={"color": COLOR_MEDIUM, "width": 1.5, "dash": "dot"},
-        hovertemplate=f"%{{y:,.2f}} {symbol}<extra></extra>",
-    ))
-    fig_price.add_trace(go.Scatter(
-        x=df.index, y=df["SMA_Long"], name=f"SMA {config.sma_long}",
-        line={"color": COLOR_HIGH, "width": 1.5, "dash": "dot"},
-        hovertemplate=f"%{{y:,.2f}} {symbol}<extra></extra>",
-    ))
-    fig_price.add_trace(go.Scatter(
-        x=df.index, y=df["BB_Upper"], name="BB Upper",
-        line={"color": "#384d70", "width": 1}, showlegend=False
-    ))
-    fig_price.add_trace(go.Scatter(
-        x=df.index, y=df["BB_Lower"], name="BB Lower",
-        line={"color": "#384d70", "width": 1}, showlegend=False,
-        fill="tonexty", fillcolor="rgba(56, 77, 112, 0.2)",
-    ))
+    if "sma" in overlays:
+        fig_price.add_trace(go.Scatter(
+            x=df.index, y=df["SMA_Short"], name=f"SMA {config.sma_short}",
+            line={"color": COLOR_MEDIUM, "width": 1.5, "dash": "dot"},
+            hovertemplate=f"%{{y:,.2f}} {symbol}<extra></extra>",
+        ))
+        fig_price.add_trace(go.Scatter(
+            x=df.index, y=df["SMA_Long"], name=f"SMA {config.sma_long}",
+            line={"color": COLOR_HIGH, "width": 1.5, "dash": "dot"},
+            hovertemplate=f"%{{y:,.2f}} {symbol}<extra></extra>",
+        ))
+    if "bb" in overlays:
+        fig_price.add_trace(go.Scatter(
+            x=df.index, y=df["BB_Upper"], name="BB Upper",
+            line={"color": "#384d70", "width": 1}, showlegend=False
+        ))
+        fig_price.add_trace(go.Scatter(
+            x=df.index, y=df["BB_Lower"], name="BB Lower",
+            line={"color": "#384d70", "width": 1}, showlegend=False,
+            fill="tonexty", fillcolor="rgba(56, 77, 112, 0.2)",
+        ))
 
-    buy = df[df["Signal_Combined"] == 1]
-    sell = df[df["Signal_Combined"] == -1]
-    if not buy.empty:
-        fig_price.add_trace(go.Scatter(
-            x=buy.index, y=buy["Close"], mode="markers", name="Kaufen",
-            marker={"symbol": "triangle-up", "size": 13, "color": COLOR_LOW},
-            hovertemplate=f"%{{y:,.2f}} {symbol} · Signal Kaufen<extra></extra>",
-        ))
-    if not sell.empty:
-        fig_price.add_trace(go.Scatter(
-            x=sell.index, y=sell["Close"], mode="markers", name="Verkaufen",
-            marker={"symbol": "triangle-down", "size": 13, "color": COLOR_HIGH},
-            hovertemplate=f"%{{y:,.2f}} {symbol} · Signal Verkaufen<extra></extra>",
-        ))
+    if "signals" in overlays:
+        buy = df[df["Signal_Combined"] == 1]
+        sell = df[df["Signal_Combined"] == -1]
+        if not buy.empty:
+            fig_price.add_trace(go.Scatter(
+                x=buy.index, y=buy["Close"], mode="markers", name="Kaufen",
+                marker={"symbol": "triangle-up", "size": 13, "color": COLOR_LOW},
+                hovertemplate=f"%{{y:,.2f}} {symbol} · Signal Kaufen<extra></extra>",
+            ))
+        if not sell.empty:
+            fig_price.add_trace(go.Scatter(
+                x=sell.index, y=sell["Close"], mode="markers", name="Verkaufen",
+                marker={"symbol": "triangle-down", "size": 13, "color": COLOR_HIGH},
+                hovertemplate=f"%{{y:,.2f}} {symbol} · Signal Verkaufen<extra></extra>",
+            ))
 
     fig_price.update_layout(
         title=dict(
