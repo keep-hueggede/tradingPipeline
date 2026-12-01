@@ -339,12 +339,12 @@ class StrategyEngine:
 
 def recommend_split_glidepath(years_to_goal: float) -> Dict[str, float]:
     """Empfohlener langfristiger Split über die drei Strategien (Glidepath).
-    Je weiter das Ziel entfernt ist, desto aggressiver; je näher, desto konservativer.
-    Ausgewogen dient als konstanter Stabilisator.
+    Mit wachsendem Horizont steigt der aggressive Anteil vom Sockel bis zur
+    Obergrenze; Ausgewogen dient als konstanter Stabilisator.
     """
     years_to_goal = max(0.0, float(years_to_goal))
-    aggressive = (config.split_aggressive_max
-                  - config.split_aggressive_decay * years_to_goal)
+    aggressive = (config.split_aggressive_min
+                  + config.split_aggressive_decay * years_to_goal)
     aggressive = min(max(aggressive, config.split_aggressive_min),
                      config.split_aggressive_max)
     balanced = config.split_balanced
