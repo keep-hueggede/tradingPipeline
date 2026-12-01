@@ -190,19 +190,37 @@ def build_signals_table():
     )
 
 
+FUNDAMENTAL_GROUPS = (
+    ("profil", "Profil"),
+    ("bewertung", "Bewertung"),
+    ("profit", "Profitabilität"),
+    ("risiko", "Risiko & Liquidität"),
+)
+
+
 def build_fundamentals(ticker):
-    """Kennzahlen-Karte für einen Ticker aus der kostenlosen yfinance-Quelle."""
+    """Kennzahlen-Karte für einen Ticker, gruppiert nach Themen."""
     if not ticker:
         ticker = list(PROCESSED_DATA.keys())[0] if PROCESSED_DATA else "SPY"
     rows = get_fundamentals(ticker, symbol=price_symbol(ticker))
-    grid_items = []
+    grouped = {key: [] for key, _ in FUNDAMENTAL_GROUPS}
     for row in rows:
+        items = grouped.setdefault(row.get("group", "profil"), [])
         is_head = row["label"] in ("Unternehmen", "Branche", "Industrie")
-        grid_items.append(html.Div(className="fund-row", children=[
+        items.append(html.Div(className="fund-row", children=[
             html.Span(row["label"], className="fund-key"),
             html.Span(row["value"], className="fund-val" + (" fund-name" if is_head else "")),
         ]))
-    return html.Div(children=grid_items)
+
+    columns = []
+    for key, title in FUNDAMENTAL_GROUPS:
+        if not grouped.get(key):
+            continue
+        columns.append(html.Div(className="fund-group", children=[
+            html.H4(title, className="fund-group-title"),
+            *grouped[key],
+        ]))
+    return html.Div(className="fundamentals", children=columns)
 
 
 ALLOC_COLORS = ["#00d4ff", "#38bdf8", "#818cf8", "#c084fc", "#f59e0b",

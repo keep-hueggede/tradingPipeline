@@ -21,24 +21,24 @@ CACHE_TTL_SECONDS: float = 30 * 60
 # Felder, die wir aus yfinance .info ziehen, mit Anzeige-Label und Formatierung.
 # fmt: off
 FIELDS: List[Dict[str, object]] = [
-    {"key": "longName",          "label": "Unternehmen",   "kind": "text"},
-    {"key": "sector",            "label": "Branche",       "kind": "text"},
-    {"key": "industry",          "label": "Industrie",     "kind": "text"},
-    {"key": "marketCap",         "label": "Marktkap.",     "kind": "currency"},
-    {"key": "trailingPE",        "label": "KGV (ttm)",     "kind": "float1"},
-    {"key": "forwardPE",         "label": "KGV (Forward)", "kind": "float1"},
-    {"key": "priceToBook",       "label": "Kurs/Buchwert", "kind": "float2"},
-    {"key": "priceToSalesTrailing12Months", "label": "Kurs/Umsatz", "kind": "float2"},
-    {"key": "dividendYield",     "label": "Div.-Rendite",  "kind": "pctpoints"},
-    {"key": "payoutRatio",       "label": "Ausschüttung",  "kind": "percent"},
-    {"key": "beta",              "label": "Beta (5J)",     "kind": "float2"},
-    {"key": "profitMargins",     "label": "Gewinnmarge",   "kind": "percent"},
-    {"key": "returnOnEquity",    "label": "ROE",           "kind": "percent"},
-    {"key": "debtToEquity",      "label": "Schulden/EK",   "kind": "float2"},
-    {"key": "currentRatio",      "label": "Liquidität",    "kind": "float2"},
-    {"key": "trailingEps",       "label": "EPS (ttm)",     "kind": "float2"},
-    {"key": "fiftyTwoWeekHigh",  "label": "52W-Hoch",      "kind": "currency"},
-    {"key": "fiftyTwoWeekLow",   "label": "52W-Tief",      "kind": "currency"},
+    {"key": "longName",          "label": "Unternehmen",   "kind": "text",     "group": "profil"},
+    {"key": "sector",            "label": "Branche",       "kind": "text",     "group": "profil"},
+    {"key": "industry",          "label": "Industrie",     "kind": "text",     "group": "profil"},
+    {"key": "marketCap",         "label": "Marktkap.",     "kind": "currency", "group": "bewertung"},
+    {"key": "trailingPE",        "label": "KGV (ttm)",     "kind": "float1",   "group": "bewertung"},
+    {"key": "forwardPE",         "label": "KGV (Forward)", "kind": "float1",   "group": "bewertung"},
+    {"key": "priceToBook",       "label": "Kurs/Buchwert", "kind": "float2",   "group": "bewertung"},
+    {"key": "priceToSalesTrailing12Months", "label": "Kurs/Umsatz", "kind": "float2", "group": "bewertung"},
+    {"key": "dividendYield",     "label": "Div.-Rendite",  "kind": "pctpoints", "group": "bewertung"},
+    {"key": "payoutRatio",       "label": "Ausschüttung",  "kind": "percent",  "group": "bewertung"},
+    {"key": "trailingEps",       "label": "EPS (ttm)",     "kind": "float2",   "group": "bewertung"},
+    {"key": "profitMargins",     "label": "Gewinnmarge",   "kind": "percent",  "group": "profit"},
+    {"key": "returnOnEquity",    "label": "ROE",           "kind": "percent",  "group": "profit"},
+    {"key": "beta",              "label": "Beta (5J)",     "kind": "float2",   "group": "risiko"},
+    {"key": "debtToEquity",      "label": "Schulden/EK",   "kind": "float2",   "group": "risiko"},
+    {"key": "currentRatio",      "label": "Liquidität",    "kind": "float2",   "group": "risiko"},
+    {"key": "fiftyTwoWeekHigh",  "label": "52W-Hoch",      "kind": "currency", "group": "risiko"},
+    {"key": "fiftyTwoWeekLow",   "label": "52W-Tief",      "kind": "currency", "group": "risiko"},
 ]
 # fmt: on
 
@@ -128,6 +128,7 @@ def get_fundamentals(ticker: str, name_fallback: Optional[str] = None,
         rows.append({
             "label": label,
             "value": _fmt(raw, f["kind"], symbol),
+            "group": f["group"],
         })
     return rows
 

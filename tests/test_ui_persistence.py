@@ -83,6 +83,15 @@ class TestUIPersistence(unittest.TestCase):
         self.assertIsNotNone(fund_div)
         self.assertGreater(len(fund_div.children), 0)
 
+    def test_fundamentals_are_grouped(self):
+        """Kennzahlen erscheinen in vier thematischen Gruppen statt einer Liste."""
+        fund_div = build_fundamentals("MSFT")
+        titles = [group.children[0].children for group in fund_div.children]
+        self.assertEqual(titles, ["Profil", "Bewertung", "Profitabilität",
+                                  "Risiko & Liquidität"])
+        total_rows = sum(len(group.children) - 1 for group in fund_div.children)
+        self.assertEqual(total_rows, 18)
+
 
 if __name__ == "__main__":
     unittest.main()
