@@ -1,0 +1,70 @@
+# Builds the Linux binary for a version tag (v1.2.3), checks that it starts and
+# publishes a GitHub Release with the binary and its SHA-256 checksum.
+# The server updates from it with deploy/dagobert-update.sh.
+
+name: Release
+
+on:
+  push:
+    tags: [ "v*" ]
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+    # Debian 11 (glibc 2.31) so the binary also runs on older servers
+    container: python:3.12-slim-bullseye
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install build tools
+      run: |
+        apt-get update && apt-get install -y --no-install-recommends binutils curl
+        pip install -r requirements.txt pyinstaller
+
+    - name: Run unit tests
+      run: python -m unittest discover -s tests -v
+
+    - name: Build binary
+      run: |
+        python -m PyInstaller --clean --noconfirm build.spec
+
+    - name: Smoke test
+      run: |
+        ./dist/thaddaeus --host 127.0.0.1 --port 8050 > smoke.log 2>&1 &
+        for i in $(seq 90); do
+          curl -fs http://127.0.0.1:8050/api/health && exit 0
+          sleep 2
+        done
+        cat smoke.log; exit 1
+
+    - name: Collect release files
+      run: |
+        mkdir release
+        cp dist/thaddaeus release/
+        cd release && sha256sum * > SHA256SUMS
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: release
+        path: release/
+
+  release:
+
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the release
+
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: release
+        path: release/
+
+    - name: Publish release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release create "$GITHUB_REF_NAME" release/* --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
