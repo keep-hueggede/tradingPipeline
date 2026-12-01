@@ -17,6 +17,7 @@ from signals import SignalGenerator
 from strategies import StrategyEngine
 from data_manager import DataManager
 from backtest import run_backtest_analysis, RISK_ORDER, RISK_NAMES, RISK_COLORS
+from formatting import format_currency, format_number, price_symbol, status_view
 
 
 # Assets auch im gebündelten PyInstaller-Build auffindbar machen
@@ -30,6 +31,9 @@ app = dash.Dash(
     suppress_callback_exceptions=True,
 )
 
+# Logo & Favicons liegen in assets/ (siehe assets/logo.svg als Quelle).
+# Bewusst ohne {%favicon%}: Dash liefert dort immer sein eigenes Standard-Icon
+# aus und würde das App-Logo im Browser-Tab überschreiben.
 app.index_string = """<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -37,13 +41,15 @@ app.index_string = """<!DOCTYPE html>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Thaddäus Trader – Marktanalyse, Investmentstrategien und Backtest-Simulation">
     <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#060a12">
     {%metas%}
     <title>Thaddäus Trader</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2300d4ff'/%3E%3Cpath d='M25 70 L45 45 L60 58 L78 28' stroke='%23051216' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-    {%favicon%}
+    <link rel="icon" href="__FAVICON_ICO__">
+    <link rel="icon" type="image/svg+xml" href="__FAVICON_SVG__" sizes="any">
+    <link rel="apple-touch-icon" href="__APPLE_TOUCH_ICON__">
     {%css%}
 </head>
 <body>
@@ -53,6 +59,12 @@ app.index_string = """<!DOCTYPE html>
     {%renderer%}
 </body>
 </html>"""
+app.index_string = (
+    app.index_string
+    .replace("__FAVICON_ICO__", app.get_asset_url("favicon.ico"))
+    .replace("__FAVICON_SVG__", app.get_asset_url("logo.svg"))
+    .replace("__APPLE_TOUCH_ICON__", app.get_asset_url("apple-touch-icon.png"))
+)
 
 
 # Rubriken-Farben (semantisch, deckungsgleich mit Style-Tokens v3)
@@ -61,6 +73,12 @@ COLOR_MEDIUM = "#f59e0b"   # ausgewogen / halten
 COLOR_HIGH = "#ef4444"     # aggressiv / verkaufen
 RISK_COLORS_LOCAL = {"LOW": COLOR_LOW, "MEDIUM": COLOR_MEDIUM, "HIGH": COLOR_HIGH}
 SIGNAL_MAP = {1: ("buy", "KAUFEN"), (-1): ("sell", "VERKAUFEN"), 0: ("hold", "HALTEN")}
+SIGNAL_DETAILS = (
+    ("SMA_Cross", "SMA-Cross"),
+    ("RSI", "RSI"),
+    ("MACD", "MACD"),
+    ("Bollinger", "Bollinger"),
+)
 
 
 # Globale Daten laden
@@ -98,7 +116,8 @@ def build_market_chips():
                 ]),
                 html.Div(get_company_name(ticker), className="cc-name"),
                 html.Div(className="cc-price-line", children=[
-                    html.Span(className="cc-price", children=f"€{close:,.2f}"),
+                    html.Span(className="cc-price",
+                              children=format_currency(close, price_symbol(ticker))),
                     html.Span(
                         f"{change:+.2f}%",
                         className="cc-change " + ("up" if change > 0 else ("down" if change < 0 else "flat")),
@@ -111,31 +130,60 @@ def build_market_chips():
     return chips
 
 
+def _signal_cell(value, with_label=True):
+    """Rendert ein Signal als farbigen Punkt (optional mit Text)."""
+    dot_cls, label = SIGNAL_MAP.get(value, ("hold", "HALTEN"))
+    color = {"buy": COLOR_LOW, "sell": COLOR_HIGH, "hold": COLOR_MEDIUM}[dot_cls]
+    children = [html.Span(className="sig-dot " + dot_cls)]
+    if with_label:
+        children.append(html.Span(label, style={"fontWeight": "600", "color": color}))
+    return html.Span(className="sig-cell", children=children)
+
+
+def _day_change(df):
+    """Tagesänderung in Prozent (0.0 bei zu kurzer Historie)."""
+    if len(df["Close"]) < 2:
+        return 0.0
+    previous = df["Close"].iloc[-2]
+    return (df["Close"].iloc[-1] / previous - 1) * 100 if previous else 0.0
+
+
 def build_signals_table():
-    """Aktuelle Signale aller Ticker als Tabelle."""
+    """Aktuelle Signale aller Ticker inkl. Tagesänderung und Indikator-Details."""
     rows = []
     for ticker, df in PROCESSED_DATA.items():
         latest = SignalGenerator(df).get_latest_signal()
-        dot_cls, label = SIGNAL_MAP.get(latest.get("Combined", 0), ("hold", "HALTEN"))
-        color = {"buy": COLOR_LOW, "sell": COLOR_HIGH, "hold": COLOR_MEDIUM}[dot_cls]
+        change = _day_change(df)
+        change_cls = "up" if change > 0 else ("down" if change < 0 else "flat")
+        details = []
+        for key, label in SIGNAL_DETAILS:
+            details.append(html.Div(className="signal-detail", children=[
+                html.Span(label, className="signal-detail-key"),
+                _signal_cell(latest.get(key, 0)),
+            ]))
         rows.append(html.Tr([
             html.Td([
                 html.Span(ticker, style={"fontWeight": "600"}),
                 html.Div(get_company_name(ticker), className="sub"),
             ]),
-            html.Td(f"€{latest.get('Price', 0):,.2f}", className="num"),
-            html.Td([
-                html.Div(className="sig-cell", children=[
-                    html.Span(className="sig-dot " + dot_cls),
-                    html.Span(label, style={"fontWeight": "600", "color": color}),
-                ]),
-            ], className="num"),
+            html.Td(format_currency(latest.get("Price", 0), price_symbol(ticker)),
+                    className="num"),
+            html.Td(html.Span(f"{change:+.2f}%", className="cc-change " + change_cls),
+                    className="num"),
+            html.Td(_signal_cell(latest.get("Combined", 0)), className="num"),
+        ]))
+        rows.append(html.Tr(className="signal-detail-row", children=[
+            html.Td(colSpan=4, children=[html.Details(children=[
+                html.Summary("Indikatoren anzeigen"),
+                html.Div(className="signal-details", children=details),
+            ])]),
         ]))
     return html.Table(
         className="doc-table",
         children=[
             html.Thead(html.Tr([
-                html.Th("Ticker"), html.Th("Kurs", className="num"), html.Th("Signal", className="num"),
+                html.Th("Ticker"), html.Th("Kurs", className="num"),
+                html.Th("Tag", className="num"), html.Th("Signal", className="num"),
             ])),
             html.Tbody(rows),
         ],
@@ -146,7 +194,7 @@ def build_fundamentals(ticker):
     """Kennzahlen-Karte für einen Ticker aus der kostenlosen yfinance-Quelle."""
     if not ticker:
         ticker = list(PROCESSED_DATA.keys())[0] if PROCESSED_DATA else "SPY"
-    rows = get_fundamentals(ticker)
+    rows = get_fundamentals(ticker, symbol=price_symbol(ticker))
     grid_items = []
     for row in rows:
         is_head = row["label"] in ("Unternehmen", "Branche", "Industrie")
@@ -638,6 +686,7 @@ def update_charts(ticker, n_intervals):
         ticker = list(PROCESSED_DATA.keys())[0]
 
     df = PROCESSED_DATA[ticker]
+    symbol = price_symbol(ticker)
     font = chart_font()
     paper = "#111827"
     plot_bg = "#0d1526"
@@ -650,17 +699,17 @@ def update_charts(ticker, n_intervals):
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["Close"], name="Close",
         line={"color": "#00d4ff", "width": 2.2},
-        hovertemplate="%{y:,.2f}€<extra></extra>",
+        hovertemplate=f"%{{y:,.2f}} {symbol}<extra></extra>",
     ))
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["SMA_Short"], name=f"SMA {config.sma_short}",
         line={"color": COLOR_MEDIUM, "width": 1.5, "dash": "dot"},
-        hovertemplate="%{y:,.2f}€<extra></extra>",
+        hovertemplate=f"%{{y:,.2f}} {symbol}<extra></extra>",
     ))
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["SMA_Long"], name=f"SMA {config.sma_long}",
         line={"color": COLOR_HIGH, "width": 1.5, "dash": "dot"},
-        hovertemplate="%{y:,.2f}€<extra></extra>",
+        hovertemplate=f"%{{y:,.2f}} {symbol}<extra></extra>",
     ))
     fig_price.add_trace(go.Scatter(
         x=df.index, y=df["BB_Upper"], name="BB Upper",
@@ -678,13 +727,13 @@ def update_charts(ticker, n_intervals):
         fig_price.add_trace(go.Scatter(
             x=buy.index, y=buy["Close"], mode="markers", name="Kaufen",
             marker={"symbol": "triangle-up", "size": 13, "color": COLOR_LOW},
-            hovertemplate="%{y:,.2f}€ · Signal Kaufen<extra></extra>",
+            hovertemplate=f"%{{y:,.2f}} {symbol} · Signal Kaufen<extra></extra>",
         ))
     if not sell.empty:
         fig_price.add_trace(go.Scatter(
             x=sell.index, y=sell["Close"], mode="markers", name="Verkaufen",
             marker={"symbol": "triangle-down", "size": 13, "color": COLOR_HIGH},
-            hovertemplate="%{y:,.2f}€ · Signal Verkaufen<extra></extra>",
+            hovertemplate=f"%{{y:,.2f}} {symbol} · Signal Verkaufen<extra></extra>",
         ))
 
     fig_price.update_layout(
@@ -703,7 +752,7 @@ def update_charts(ticker, n_intervals):
                 "yanchor": "bottom", "bgcolor": "rgba(0,0,0,0)",
                 "font": {"color": "#e2e8f0"}},
         xaxis={"gridcolor": grid_col, "rangeslider": {"visible": True}},
-        yaxis={"gridcolor": grid_col, "title": "Preis (EUR)"},
+        yaxis={"gridcolor": grid_col, "title": f"Preis ({symbol})"},
     )
     fig_price.update_xaxes(showspikes=True, spikecolor="#384d70", spikethickness=1)
 

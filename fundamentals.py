@@ -71,7 +71,7 @@ class _Cache:
 _cache = _Cache(CACHE_TTL_SECONDS)
 
 
-def _fmt(value: Optional[float], kind: str) -> str:
+def _fmt(value: Optional[float], kind: str, symbol: str = "€") -> str:
     """Formatiert einen Wert entsprechend seiner Art; None -> '–'."""
     if value is None:
         return "–"
@@ -81,12 +81,12 @@ def _fmt(value: Optional[float], kind: str) -> str:
         return str(value)
     if kind == "currency":
         if abs(v) >= 1e12:
-            return f"{(v / 1e12):.2f} Bio. €"
+            return f"{(v / 1e12):.2f} Bio. {symbol}"
         if abs(v) >= 1e9:
-            return f"{(v / 1e9):.2f} Mrd. €"
+            return f"{(v / 1e9):.2f} Mrd. {symbol}"
         if abs(v) >= 1e6:
-            return f"{(v / 1e6):.2f} Mio. €"
-        return f"{v:,.2f} €"
+            return f"{(v / 1e6):.2f} Mio. {symbol}"
+        return f"{v:,.2f} {symbol}"
     if kind == "percent":
         return f"{v * 100:.2f} %"
     if kind == "pctpoints":
@@ -107,7 +107,8 @@ def _fetch_info(ticker: str) -> dict:
         return {}
 
 
-def get_fundamentals(ticker: str, name_fallback: Optional[str] = None) -> List[dict]:
+def get_fundamentals(ticker: str, name_fallback: Optional[str] = None,
+                     symbol: str = "€") -> List[dict]:
     """Liefert die Fundamentalkennzahlen für einen Ticker als Liste von {label, value}.
 
     Ergebnisse werden gecacht. Bei Fehlern wird eine Liste mit dem Default
@@ -126,7 +127,7 @@ def get_fundamentals(ticker: str, name_fallback: Optional[str] = None) -> List[d
         raw = info.get(f["key"]) if isinstance(info, dict) else None
         rows.append({
             "label": label,
-            "value": _fmt(raw, f["kind"]),
+            "value": _fmt(raw, f["kind"], symbol),
         })
     return rows
 

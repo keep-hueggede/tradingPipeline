@@ -1,0 +1,73 @@
+import os
+import sys
+import unittest
+
+import pandas as pd
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+import app as app_module
+
+
+class _SyntheticData(unittest.TestCase):
+    """Ersetzt die Live-Daten durch einen deterministischen Datensatz."""
+
+    def setUp(self):
+        self._original = app_module.PROCESSED_DATA
+        index = pd.date_range("2026-01-01", periods=5, freq="D")
+        frame = pd.DataFrame(
+            {
+                "Close": [100.0, 101.0, 102.0, 103.0, 104.0],
+                "Signal_SMA_Cross": [1, 1, 1, 1, 1],
+                "Signal_RSI": [0, 0, 0, 0, 0],
+                "Signal_MACD": [1, 1, 1, 1, 1],
+                "Signal_Bollinger": [0, 0, 0, 0, 0],
+                "Signal_Combined": [0, 0, 0, 0, 1],
+            },
+            index=index,
+        )
+        app_module.PROCESSED_DATA = {"TEST": frame}
+
+    def tearDown(self):
+        app_module.PROCESSED_DATA = self._original
+
+
+class TestDayChange(_SyntheticData):
+    def test_positive_change(self):
+        change = app_module._day_change(app_module.PROCESSED_DATA["TEST"])
+        self.assertAlmostEqual(change, 104 / 103 * 100 - 100, places=6)
+
+    def test_short_history_is_flat(self):
+        frame = pd.DataFrame({"Close": [100.0]})
+        self.assertEqual(app_module._day_change(frame), 0.0)
+
+
+class TestSignalsTable(_SyntheticData):
+    def test_rows_include_day_change_and_details(self):
+        table = app_module.build_signals_table()
+        rows = table.children[1].children
+        self.assertEqual(len(rows), 2)
+        main_row, detail_row = rows
+        texts = [cell.children for cell in main_row.children]
+        self.assertIn("+0.97%", str(texts[2]))
+        self.assertIn("KAUFEN", str(texts[3]))
+        self.assertIn("Indikatoren anzeigen", str(detail_row.children[0]))
+
+    def test_signal_cell_marks_direction(self):
+        buy = str(app_module._signal_cell(1))
+        self.assertIn("sig-dot buy", buy)
+        self.assertIn("KAUFEN", buy)
+        sell = str(app_module._signal_cell(-1))
+        self.assertIn("sig-dot sell", sell)
+
+
+class TestMarketChips(_SyntheticData):
+    def test_chip_price_uses_exchange_currency(self):
+        chip = app_module.build_market_chips()[0]
+        price = chip.children[2].children[0]
+        self.assertTrue(price.children.endswith("$"), price.children)
+        self.assertTrue(price.children.startswith("104,00"), price.children)
+
+
+if __name__ == "__main__":
+    unittest.main()
