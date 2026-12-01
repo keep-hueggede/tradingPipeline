@@ -119,8 +119,8 @@ Die App läuft als Systemdienst unter eigenem Nutzer und lauscht nur auf
 
 ### Releases
 
-Ein Versions-Tag führt die Tests aus, baut das Linux-Binary (unter Debian 11,
-läuft daher auch auf älteren Servern), prüft per `/api/health`, dass es startet,
+Ein Versions-Tag führt die Tests aus, baut das Linux-Binary (unter Debian 12,
+läuft auf Servern mit glibc 2.36 oder neuer), prüft per `/api/health`, dass es startet,
 und veröffentlicht ein GitHub-Release mit `thaddaeus` und `SHA256SUMS`
 (`.github/workflows/release.yml`):
 
