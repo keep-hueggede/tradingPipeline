@@ -23,6 +23,7 @@ class DataManager:
         self._data: Dict[str, pd.DataFrame] = {}
         self._strategy_engine: Optional[StrategyEngine] = None
         self._last_update: Optional[datetime] = None
+        self._last_error: Optional[str] = None
         self._is_loading = False
         
         # Hintergrund-Thread
@@ -47,6 +48,8 @@ class DataManager:
         
         if not raw_data:
             print("[DataManager] Warnung: Keine Daten geladen!")
+            with self._lock:
+                self._last_error = "Keine Daten von Yahoo Finance erhalten"
             return
         
         processed = self._process_data(raw_data)
@@ -55,6 +58,7 @@ class DataManager:
             self._data = processed
             self._strategy_engine = StrategyEngine(processed)
             self._last_update = datetime.now()
+            self._last_error = None
         
         print(f"[DataManager] Initiale Daten geladen ({len(processed)} Ticker)")
     
@@ -71,6 +75,8 @@ class DataManager:
             
             if not raw_data:
                 print("[DataManager] Aktualisierung fehlgeschlagen - keine Daten")
+                with self._lock:
+                    self._last_error = "Keine Daten von Yahoo Finance erhalten"
                 return False
             
             processed = self._process_data(raw_data)
@@ -79,11 +85,14 @@ class DataManager:
                 self._data = processed
                 self._strategy_engine = StrategyEngine(processed)
                 self._last_update = datetime.now()
+                self._last_error = None
             
             print("[DataManager] Daten aktualisiert")
             return True
         except Exception as e:
             print(f"[DataManager] Fehler bei Aktualisierung: {e}")
+            with self._lock:
+                self._last_error = str(e)
             return False
         finally:
             self._is_loading = False
@@ -139,6 +148,8 @@ class DataManager:
         with self._lock:
             return {
                 "last_update": self._last_update.strftime("%Y-%m-%d %H:%M:%S") if self._last_update else "Noch keine Daten",
+                "last_update_at": self._last_update,
+                "last_error": self._last_error,
                 "num_tickers": len(self._data),
                 "is_loading": self._is_loading,
                 "refresh_interval": self.refresh_interval,

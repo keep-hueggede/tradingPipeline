@@ -33,6 +33,9 @@ class TestUIPersistence(unittest.TestCase):
         status = self.data_manager.get_status()
         self.assertIn("last_update", status)
         self.assertEqual(status["refresh_interval"], 300)
+        self.assertIn("last_error", status)
+        self.assertIsNone(status["last_error"])
+        self.assertIsNotNone(status["last_update_at"])
 
     def test_backtest_callback_persistence(self):
         """Prüft, ob der Backtest-Callback bei Benutzereingabe Ergebnisse korrekt berechnet."""
