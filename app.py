@@ -670,10 +670,11 @@ def update_split(years_to_goal):
     Output("strategies-output", "children"),
     Output("signals-table", "children"),
     Input("calculate-btn", "n_clicks"),
+    Input("auto-refresh-interval", "n_intervals"),
     State("investment-amount", "value"),
 )
-def update_strategies(n_clicks, amount):
-    """Aktualisiert die Strategie- und Signal-Anzeige."""
+def update_strategies(n_clicks, n_intervals, amount):
+    """Aktualisiert die Strategie- und Signal-Anzeige (Button und Auto-Refresh)."""
     global PROCESSED_DATA, STRATEGY_ENGINE
 
     PROCESSED_DATA = data_manager.get_data()

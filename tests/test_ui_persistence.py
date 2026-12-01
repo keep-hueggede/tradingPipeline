@@ -46,10 +46,16 @@ class TestUIPersistence(unittest.TestCase):
 
     def test_strategy_and_signals_callback(self):
         """Prüft, ob Strategieallokationen und Signaltabelle konsistent erzeugt werden."""
-        strats, sigs = update_strategies(n_clicks=1, amount=15000)
+        strats, sigs = update_strategies(n_clicks=1, n_intervals=0, amount=15000)
         self.assertIsNotNone(strats)
         self.assertIsNotNone(sigs)
         self.assertEqual(len(strats), 1)
+
+    def test_strategies_refresh_on_interval_without_button(self):
+        """Auto-Refresh aktualisiert Strategien und Signale auch ohne Klick."""
+        strats, sigs = update_strategies(n_clicks=0, n_intervals=3, amount=5000)
+        self.assertIsNotNone(strats)
+        self.assertIsNotNone(sigs)
 
     def test_split_callback(self):
         """Prüft, ob der Glidepath-Split für verschiedene Jahre berechnet wird."""
