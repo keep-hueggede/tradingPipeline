@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import os
 import sys
@@ -356,6 +358,8 @@ app.layout = html.Div(children=[
         interval=config.refresh_interval_seconds * 1000,
         n_intervals=0,
     ),
+    dcc.Store(id="backtest-store"),
+    dcc.Download(id="backtest-download"),
 
     # Header
     html.Header(className="app-header", children=[
@@ -496,10 +500,12 @@ app.layout = html.Div(children=[
                             ),
                         ]),
                     ]),
-                    html.Button("Backtest starten", id="backtest-btn", n_clicks=0,
-                                className="btn",
-                                style={"width": "170px", "marginBottom": "12px"}),
-                ]),
+                    dcc.Loading(
+                        type="dot", color="#00d4ff", className="btn-loading",
+                        children=[html.Button("Backtest starten", id="backtest-btn",
+                                              n_clicks=0, className="btn",
+                                              style={"width": "170px"})],
+                    ),                ]),
                 dcc.Loading(
                     id="loading-backtest", type="circle", color="#00d4ff",
                     delay_show=200,
@@ -512,6 +518,21 @@ app.layout = html.Div(children=[
                                                     className="hint"),
                                        ])],
                 ),
+                html.Details(className="assumptions", children=[
+                    html.Summary("Modellannahmen"),
+                    html.Div(className="assumption-grid", children=[
+                        html.Span([html.Span("Ordergebühr: ", className="assumption-key"),
+                                   html.Span(f"{config.order_fee:.2f} € pro Kauf")]),
+                        html.Span([html.Span("Spread: ", className="assumption-key"),
+                                   html.Span(f"{config.spread_pct * 100:.2f} %")]),
+                        html.Span([html.Span("Cash-Zins: ", className="assumption-key"),
+                                   html.Span(f"{config.cash_interest_rate * 100:.2f} % p.a.")]),
+                        html.Span([html.Span("Abgeltungssteuer: ", className="assumption-key"),
+                                   html.Span(f"{config.tax_rate * 100:.3f} %")]),
+                        html.Span([html.Span("Einzahlung: ", className="assumption-key"),
+                                   html.Span("monatlich, Dividenden werden reinvestiert")]),
+                    ]),
+                ]),
             ]),
         ]),
 
@@ -636,8 +657,39 @@ def select_ticker_from_overview(n_clicks, n_intervals):
         return no_update
 
 
+_BACKTEST_CACHE = {}
+BACKTEST_CACHE_SIZE = 8
+
+
+def cached_backtest(amount, years):
+    """Backtest-Ergebnis je (Betrag, Zeitraum) wiederverwenden."""
+    key = (round(float(amount), 2), int(years))
+    if key not in _BACKTEST_CACHE:
+        if len(_BACKTEST_CACHE) >= BACKTEST_CACHE_SIZE:
+            _BACKTEST_CACHE.pop(next(iter(_BACKTEST_CACHE)))
+        _BACKTEST_CACHE[key] = run_backtest_analysis(amount_monthly=amount, years=years)
+    return _BACKTEST_CACHE[key]
+
+
+def backtest_store_payload(amount, result):
+    """Serialisierbare Monatsdaten für den CSV-Export."""
+    rows = []
+    report = result["monthly_df"]
+    for _, row in report.iterrows():
+        datum = row["Datum"]
+        rows.append({
+            "Datum": datum.strftime("%Y-%m-%d") if hasattr(datum, "strftime") else str(datum),
+            "Einzahlungen": float(row["Einzahlungen_kumuliert"]),
+            "Konservativ": float(row["Konservativ"]),
+            "Ausgewogen": float(row["Ausgewogen"]),
+            "Aggressiv": float(row["Aggressiv"]),
+        })
+    return {"amount": float(amount), "years": float(result["years"]), "rows": rows}
+
+
 @app.callback(
     Output("backtest-output", "children"),
+    Output("backtest-store", "data"),
     Input("backtest-btn", "n_clicks"),
     State("backtest-amount", "value"),
     State("backtest-years", "value"),
@@ -649,7 +701,7 @@ def run_dashboard_backtest(n_clicks, amount, years):
             html.Div("Noch kein Backtest ausgeführt.", style={"fontWeight": "600"}),
             html.Div("Betrag und Zeitraum wählen, dann „Backtest starten“.",
                      className="hint"),
-        ])
+        ]), no_update
 
     if not amount or amount < 10:
         amount = 200
@@ -657,12 +709,12 @@ def run_dashboard_backtest(n_clicks, amount, years):
         years = 5
 
     try:
-        result = run_backtest_analysis(amount_monthly=amount, years=years)
+        result = cached_backtest(amount, years)
     except Exception as e:
         return html.Div(className="empty-state", style={"borderColor": COLOR_HIGH}, children=[
             html.Div("Backtest fehlgeschlagen", style={"fontWeight": "600", "color": COLOR_HIGH}),
             html.Div(str(e)),
-        ])
+        ]), no_update
 
     stats = result["stats"]
     df_report = result["monthly_df"]
@@ -732,6 +784,8 @@ def run_dashboard_backtest(n_clicks, amount, years):
             html.Span("|", style={"opacity": "0.4"}),
             html.Span("Einzahlungen gesamt: "),
             html.Span(f"€{result['total_contributed']:,.2f}", style={"color": "#f8fafc", "fontWeight": "700"}),
+            html.Button("CSV exportieren", id="backtest-download-btn", n_clicks=0,
+                        className="btn btn-ghost", style={"marginLeft": "auto"}),
         ]),
         html.Div(className="stat-grid", children=stat_cards),
         dcc.Graph(id="backtest-graph", figure=result["figure"], config={"scrollZoom": False}),
@@ -739,7 +793,33 @@ def run_dashboard_backtest(n_clicks, amount, years):
             html.H4("Monatsweise Kontostände", className="card-title"),
             table,
         ]),
-    ])
+    ]), backtest_store_payload(amount, result)
+
+
+@app.callback(
+    Output("backtest-download", "data"),
+    Input("backtest-download-btn", "n_clicks"),
+    State("backtest-store", "data"),
+    prevent_initial_call=True,
+)
+def download_backtest_csv(n_clicks, payload):
+    """Exportiert die monatlichen Kontostände als CSV (Excel-freundlich)."""
+    if not n_clicks or not payload:
+        return no_update
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(["Datum", "Einzahlungen", "Konservativ", "Ausgewogen", "Aggressiv"])
+    for row in payload.get("rows", []):
+        writer.writerow([
+            row["Datum"],
+            f"{row['Einzahlungen']:.2f}".replace(".", ","),
+            f"{row['Konservativ']:.2f}".replace(".", ","),
+            f"{row['Ausgewogen']:.2f}".replace(".", ","),
+            f"{row['Aggressiv']:.2f}".replace(".", ","),
+        ])
+    filename = (f"backtest_{int(payload.get('amount', 0))}eur_"
+                f"{int(round(payload.get('years', 0)))}jahre.csv")
+    return dict(content=buffer.getvalue(), filename=filename)
 
 
 @app.callback(

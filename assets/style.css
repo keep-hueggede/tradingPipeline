@@ -727,6 +727,26 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 /* ---------- Backtest-Metazeile ---------- */
 .meta-row { display: flex; flex-wrap: wrap; gap: var(--s4); margin: var(--s3) 0; font-size: 14px; color: var(--text-2); font-weight: 500; }
 .meta-row b { color: #ffffff; font-family: var(--mono); font-weight: 700; }
+.btn-loading { margin-bottom: 12px; }
+.assumptions { margin-top: var(--s3); font-size: 13px; color: var(--text-2); }
+.assumptions summary {
+    cursor: pointer;
+    list-style: none;
+    color: var(--text-2);
+    font-weight: 600;
+    font-size: 12.5px;
+    padding: 4px 0;
+}
+.assumptions summary::-webkit-details-marker { display: none; }
+.assumptions summary::before { content: "▸ "; color: var(--accent); }
+.assumptions[open] summary::before { content: "▾ "; }
+.assumption-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--s2) var(--s4);
+    padding: var(--s2) 0;
+}
+.assumption-key { color: var(--text-3); }
 
 /* ---------- DataTable ---------- */
 .dash-table-container .dash-spreadsheet-container .dash-spreadsheet-inner table { font-family: var(--font); }

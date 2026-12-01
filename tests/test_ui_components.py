@@ -130,6 +130,41 @@ class TestLayout(unittest.TestCase):
             self.assertTrue(components[input_id].persistence, input_id)
 
 
+class TestBacktestExport(unittest.TestCase):
+    def test_csv_export_uses_semicolons_and_decimal_comma(self):
+        payload = {
+            "amount": 200,
+            "years": 1,
+            "rows": [{
+                "Datum": "2026-01-01", "Einzahlungen": 200.0,
+                "Konservativ": 201.5, "Ausgewogen": 200.0, "Aggressiv": 202.25,
+            }],
+        }
+        export = app_module.download_backtest_csv(1, payload)
+        self.assertIn("Datum;Einzahlungen;Konservativ", export["content"])
+        self.assertIn("201,50", export["content"])
+        self.assertTrue(export["filename"].endswith(".csv"))
+
+    def test_backtest_results_are_cached(self):
+        original = app_module.run_backtest_analysis
+        calls = []
+
+        def fake(amount_monthly, years):
+            calls.append((amount_monthly, years))
+            return {"years": years}
+
+        app_module.run_backtest_analysis = fake
+        app_module._BACKTEST_CACHE.clear()
+        try:
+            first = app_module.cached_backtest(100, 2)
+            second = app_module.cached_backtest(100, 2)
+        finally:
+            app_module.run_backtest_analysis = original
+            app_module._BACKTEST_CACHE.clear()
+        self.assertIs(first, second)
+        self.assertEqual(calls, [(100, 2)])
+
+
 class TestStatusPill(unittest.TestCase):
     def test_auto_refresh_returns_pill_class_and_chips(self):
         pill, cls, chips = app_module.auto_refresh(0, 0)

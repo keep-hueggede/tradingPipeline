@@ -39,10 +39,12 @@ class TestUIPersistence(unittest.TestCase):
 
     def test_backtest_callback_persistence(self):
         """Prüft, ob der Backtest-Callback bei Benutzereingabe Ergebnisse korrekt berechnet."""
-        output = run_dashboard_backtest(n_clicks=1, amount=250, years=3)
+        output, payload = run_dashboard_backtest(n_clicks=1, amount=250, years=3)
         self.assertIsNotNone(output)
         # Überprüfe Struktur des Rückgabe-Layouts
         self.assertEqual(len(output.children), 4)
+        self.assertEqual(payload["amount"], 250)
+        self.assertGreater(len(payload["rows"]), 0)
 
     def test_strategy_and_signals_callback(self):
         """Prüft, ob Strategieallokationen und Signaltabelle konsistent erzeugt werden."""
