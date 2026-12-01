@@ -110,6 +110,7 @@ def build_market_chips():
             n_clicks=0,
             className="ticker-chip",
             title=f"{get_ticker_label(ticker)} auswählen",
+            **{"aria-label": f"{get_ticker_label(ticker)} auswählen"},
             children=[
                 html.Div(style={"display": "flex", "alignItems": "center",
                                 "gap": "6px", "justifyContent": "space-between"}, children=[
@@ -180,16 +181,17 @@ def build_signals_table():
                 html.Div(className="signal-details", children=details),
             ])]),
         ]))
-    return html.Table(
+    return html.Div(className="table-scroll", children=[html.Table(
         className="doc-table",
         children=[
             html.Thead(html.Tr([
-                html.Th("Ticker"), html.Th("Kurs", className="num"),
-                html.Th("Tag", className="num"), html.Th("Signal", className="num"),
+                html.Th("Ticker", scope="col"), html.Th("Kurs", className="num", scope="col"),
+                html.Th("Tag", className="num", scope="col"),
+                html.Th("Signal", className="num", scope="col"),
             ])),
             html.Tbody(rows),
         ],
-    )
+    )])
 
 
 FUNDAMENTAL_GROUPS = (
@@ -316,15 +318,18 @@ def build_strategy_cards_and_signals(amount=10000):
                             bar,
                             html.Details(className="alloc-details", children=[
                                 html.Summary("Positionen anzeigen"),
-                                html.Table(className="doc-table", children=[
-                                    html.Thead(html.Tr([
-                                        html.Th("Ticker"), html.Th("Betrag", className="num"),
-                                        html.Th("Anteil", className="num"),
-                                        html.Th("Stück", className="num"),
-                                    ])),
-                                    html.Tbody(alloc_rows or [html.Tr(html.Td(
-                                        "Keine Positionen – Kapital bleibt in Cash.",
-                                        colSpan=4))]),
+                                html.Div(className="table-scroll", children=[
+                                    html.Table(className="doc-table", children=[
+                                        html.Thead(html.Tr([
+                                            html.Th("Ticker", scope="col"),
+                                            html.Th("Betrag", className="num", scope="col"),
+                                            html.Th("Anteil", className="num", scope="col"),
+                                            html.Th("Stück", className="num", scope="col"),
+                                        ])),
+                                        html.Tbody(alloc_rows or [html.Tr(html.Td(
+                                            "Keine Positionen – Kapital bleibt in Cash.",
+                                            colSpan=4))]),
+                                    ]),
                                 ]),
                             ]),
                         ])
@@ -352,6 +357,8 @@ def triggered_id():
 # Layout
 # ---------------------------------------------------------------------------
 app.layout = html.Div(children=[
+
+    html.A("Zum Inhalt springen", href="#main-content", className="skip-link"),
 
     dcc.Interval(
         id="auto-refresh-interval",
@@ -387,7 +394,7 @@ app.layout = html.Div(children=[
         ]),
     ]),
 
-    html.Main(className="container", children=[
+    html.Main(id="main-content", className="container", children=[
         # ---------------- Marktübersicht ----------------
         html.Section(id="uebersicht", className="anchor-section", children=[
             html.Div(className="section-head", children=[

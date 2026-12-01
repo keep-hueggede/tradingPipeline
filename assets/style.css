@@ -190,6 +190,21 @@ a { color: var(--accent); text-decoration: none; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
 /* ---------- Container & Abschnittstitel ---------- */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+    padding: 10px 16px;
+    background: var(--accent);
+    color: #030712;
+    font-weight: 700;
+    border-radius: 0 0 var(--radius-sm) 0;
+}
+.skip-link:focus {
+    left: 0;
+}
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .container {
     max-width: 1440px;
     margin: 0 auto;

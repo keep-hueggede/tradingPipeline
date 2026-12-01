@@ -45,7 +45,7 @@ class TestDayChange(_SyntheticData):
 class TestSignalsTable(_SyntheticData):
     def test_rows_include_day_change_and_details(self):
         table = app_module.build_signals_table()
-        rows = table.children[1].children
+        rows = table.children[0].children[1].children
         self.assertEqual(len(rows), 2)
         main_row, detail_row = rows
         texts = [cell.children for cell in main_row.children]
@@ -110,7 +110,8 @@ class TestLayout(unittest.TestCase):
     def test_subnav_anchors_have_targets(self):
         components = list(_walk(app_module.app.layout))
         ids = {c.id for c in components if isinstance(getattr(c, "id", None), str)}
-        hrefs = [c.href for c in components if getattr(c, "href", None)]
+        hrefs = [c.href for c in components
+                 if getattr(c, "href", None) and "subnav-link" in (c.className or "")]
         self.assertEqual(len(hrefs), 4)
         for href in hrefs:
             self.assertTrue(href.startswith("#"))
