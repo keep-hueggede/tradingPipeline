@@ -1,0 +1,36 @@
+# systemd system service for the web app (release binary "thaddaeus") on the
+# internet server, behind the Apache reverse proxy (deploy/dagobert.rwx-dev.de.conf).
+# Install (as root):
+#   useradd --system --home /var/www/dagobert.rwx-dev.de --shell /usr/sbin/nologin dagobert
+#   mkdir -p /var/www/dagobert.rwx-dev.de && chown dagobert: /var/www/dagobert.rwx-dev.de
+#   cp dagobert.service /etc/systemd/system/ && systemctl daemon-reload
+#   dagobert-update        # downloads the latest release and starts the service
+#   systemctl enable dagobert
+# Logs: journalctl -u dagobert -f
+
+[Unit]
+Description=Thaddaeus Trader web app (dagobert.rwx-dev.de)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dagobert
+WorkingDirectory=/var/www/dagobert.rwx-dev.de
+ExecStart=/var/www/dagobert.rwx-dev.de/thaddaeus --host 127.0.0.1 --port 8050
+Restart=always
+RestartSec=10
+SuccessExitStatus=143
+# yfinance and matplotlib keep their caches below HOME
+Environment=HOME=/var/www/dagobert.rwx-dev.de
+Environment=PYTHONUNBUFFERED=1
+
+# Hardening: read-only system, no privilege escalation
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/www/dagobert.rwx-dev.de
+
+[Install]
+WantedBy=multi-user.target
