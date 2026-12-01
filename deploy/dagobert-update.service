@@ -1,0 +1,14 @@
+# Runs /usr/local/bin/dagobert-update once (started by dagobert-update.timer).
+# Install (as root):
+#   cp dagobert-update.service dagobert-update.timer /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now dagobert-update.timer
+# Logs: journalctl -u dagobert-update
+
+[Unit]
+Description=Update Thaddaeus Trader from the latest GitHub release
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/dagobert-update
