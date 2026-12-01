@@ -96,6 +96,40 @@ class TestStrategyCards(_SyntheticData):
         self.assertIn("100 %", balanced)
 
 
+def _walk(component):
+    yield component
+    children = getattr(component, "children", None)
+    if isinstance(children, (list, tuple)):
+        for child in children:
+            yield from _walk(child)
+    elif children is not None:
+        yield from _walk(children)
+
+
+class TestLayout(unittest.TestCase):
+    def test_subnav_anchors_have_targets(self):
+        components = list(_walk(app_module.app.layout))
+        ids = {c.id for c in components if isinstance(getattr(c, "id", None), str)}
+        hrefs = [c.href for c in components if getattr(c, "href", None)]
+        self.assertEqual(len(hrefs), 4)
+        for href in hrefs:
+            self.assertTrue(href.startswith("#"))
+            self.assertIn(href[1:], ids)
+
+    def test_primary_flow_comes_before_backtest(self):
+        components = list(_walk(app_module.app.layout))
+        ids = [c.id for c in components if isinstance(getattr(c, "id", None), str)]
+        self.assertLess(ids.index("investieren"), ids.index("backtest"))
+        self.assertLess(ids.index("backtest"), ids.index("charts"))
+
+    def test_inputs_are_persisted(self):
+        components = {c.id: c for c in _walk(app_module.app.layout)
+                      if isinstance(getattr(c, "id", None), str)}
+        for input_id in ("investment-amount", "split-years", "backtest-amount",
+                         "backtest-years", "ticker-dropdown"):
+            self.assertTrue(components[input_id].persistence, input_id)
+
+
 class TestStatusPill(unittest.TestCase):
     def test_auto_refresh_returns_pill_class_and_chips(self):
         pill, cls, chips = app_module.auto_refresh(0, 0)

@@ -374,125 +374,161 @@ app.layout = html.Div(children=[
         ]),
     ]),
 
+    html.Nav(className="subnav", **{"aria-label": "Bereiche"}, children=[
+        html.Div(className="subnav-inner", children=[
+            html.A("Übersicht", href="#uebersicht", className="subnav-link"),
+            html.A("Investieren", href="#investieren", className="subnav-link"),
+            html.A("Backtest", href="#backtest", className="subnav-link"),
+            html.A("Charts", href="#charts", className="subnav-link"),
+        ]),
+    ]),
+
     html.Main(className="container", children=[
-        html.Section(className="section-head", children=[
-            html.H2("Marktübersicht"),
-            html.P("Klicke auf einen Titel, um dessen Charts zu laden."),
-        ]),
-        html.Div(id="market-overview", className="overview", children=build_market_chips()),
-
-        # Backtest-Sektion (Eingaben und Ergebnisse gemeinsam)
-        html.Section(className="card backtest-panel", style={"marginBottom": "24px"}, children=[
-            html.H3("Backtest", className="card-title"),
-            html.P("Wie hätte sich dein Portfolio mit monatlichen Einzahlungen entwickelt? "
-                   "(Modell: Cash-Zins, Flatgebühr, Spread, Dividenden, Steuer)",
-                   className="card-sub"),
-            html.Div(className="form-row", children=[
-                html.Div(className="grow", children=[
-                    html.Div(className="field", children=[
-                        html.Label("Monatlicher Betrag (EUR)"),
-                        dcc.Input(id="backtest-amount", type="number",
-                                  value=200, min=10, step=10,
-                                  className="dash-input", inputMode="numeric"),
-                    ]),
-                ]),
-                html.Div(className="grow", children=[
-                    html.Div(className="field", children=[
-                        html.Label("Zeitraum"),
-                        dcc.Dropdown(
-                            id="backtest-years",
-                            options=[
-                                {"label": "1 Jahr", "value": 1},
-                                {"label": "2 Jahre", "value": 2},
-                                {"label": "3 Jahre", "value": 3},
-                                {"label": "5 Jahre", "value": 5},
-                                {"label": "10 Jahre", "value": 10},
-                            ],
-                            value=5, clearable=False,
-                            className="dash-dropdown",
-                        ),
-                    ]),
-                ]),
-                html.Button("Backtest starten", id="backtest-btn", n_clicks=0,
-                            className="btn", style={"width": "170px", "marginBottom": "12px"}),
+        # ---------------- Marktübersicht ----------------
+        html.Section(id="uebersicht", className="anchor-section", children=[
+            html.Div(className="section-head", children=[
+                html.H2("Marktübersicht"),
+                html.P("Klicke auf einen Titel, um dessen Charts zu laden."),
             ]),
-            html.Div(style={"height": "1px", "background": "#22304d",
-                            "margin": "18px 0 22px", "borderRadius": "1px"}),
-            dcc.Loading(
-                id="loading-backtest", type="circle", color="#00d4ff",
-                delay_show=200,
-                children=[html.Div(id="backtest-output",
-                                   className="empty-state",
-                                   children="Noch kein Backtest ausgeführt. Wähle oben Betrag und "
-                                            "Zeitraum und klicke auf \u201eBacktest starten\u201c. "
-                                            "Die erste Berechnung lädt historische Daten und kann "
-                                            "einige Sekunden dauern.")],
-            ),
+            html.Div(id="market-overview", className="overview", children=build_market_chips()),
         ]),
 
-        html.Div(className="main-grid", children=[
+        # ---------------- Investieren ----------------
+        html.Section(id="investieren", className="anchor-section", children=[
+            html.Div(className="section-head", children=[
+                html.H2("Investieren"),
+                html.P("Betrag festlegen, Strategie prüfen und Anlagehorizont einstellen."),
+            ]),
+            html.Div(className="main-grid", children=[
+                html.Div(className="col", children=[
+                    html.Section(className="card", children=[
+                        html.H3("Investmentbetrag", className="card-title"),
+                        html.P("Wähle, wie viel Kapital heute investiert werden soll.",
+                               className="card-sub"),
+                        html.Div(className="form-row", children=[
+                            html.Div(className="grow", children=[
+                                html.Div(className="field", children=[
+                                    html.Label("Betrag (EUR)"),
+                                    dcc.Input(
+                                        id="investment-amount", type="number",
+                                        value=10000, min=100, step=100,
+                                        className="dash-input",
+                                        inputMode="numeric",
+                                        persistence=True, persistence_type="local",
+                                    ),
+                                ]),
+                            ]),
+                            html.Button("Berechnen", id="calculate-btn", n_clicks=0,
+                                        className="btn",
+                                        style={"width": "150px", "marginBottom": "12px"}),
+                        ]),
+                        html.P("Mindestbetrag 100 EUR · Beträge in EUR, Kurse in Handelswährung",
+                               className="hint"),
+                    ]),
 
-            # ---------------- Linke Spalte ----------------
-            html.Div(className="col", children=[
-
-                # Investment
-                html.Section(className="card", children=[
-                    html.H3("Investmentbetrag", className="card-title"),
-                    html.P("Wähle, wie viel Kapital heute investiert werden soll.",
-                           className="card-sub"),
-                    html.Div(className="form-row", children=[
-                        html.Div(className="grow", children=[
-                            html.Div(className="field", children=[
-                                html.Label("Betrag (EUR)"),
-                                dcc.Input(
-                                    id="investment-amount", type="number",
-                                    value=10000, min=100, step=100,
-                                    className="dash-input",
-                                    inputMode="numeric",
+                    html.Section(className="card", children=[
+                        html.H3("Glidepath-Split", className="card-title"),
+                        html.P("Je weiter das Anlageziel entfernt ist, desto aggressiver wird "
+                               "aufgeteilt.", className="card-sub"),
+                        html.Div(className="field", children=[
+                            html.Label("Jahre bis zum Ziel"),
+                            html.Div(className="slider-wrap", children=[
+                                dcc.Slider(
+                                    id="split-years", min=0, max=40, step=1, value=20,
+                                    marks={i: str(i) for i in range(0, 41, 5)},
+                                    tooltip={"placement": "bottom", "always_visible": True},
+                                    persistence=True, persistence_type="local",
                                 ),
                             ]),
                         ]),
-                        html.Button("Berechnen", id="calculate-btn", n_clicks=0,
-                                    className="btn", style={"width": "150px", "marginBottom": "12px"}),
+                        html.Div(id="split-output", className="split-bars"),
                     ]),
-                    html.P("Mindestbetrag 100 EUR", className="hint"),
                 ]),
 
-                # Glidepath
-                html.Section(className="card", children=[
-                    html.H3("Glidepath-Split", className="card-title"),
-                    html.P("Je weiter das Anlageziel entfernt ist, desto aggressiver wird "
-                           "aufgeteilt.", className="card-sub"),
-                    html.Div(className="field", children=[
-                        html.Label("Jahre bis zum Ziel"),
-                        html.Div(className="slider-wrap", children=[
-                            dcc.Slider(
-                                id="split-years", min=0, max=40, step=1, value=20,
-                                marks={i: str(i) for i in range(0, 41, 5)},
-                                tooltip={"placement": "bottom", "always_visible": True},
-                            ),
-                        ]),
+                html.Div(className="col", children=[
+                    html.Section(className="card", children=[
+                        html.H3("Aktuelle Signale", className="card-title"),
+                        html.P("Kombination aus SMA-Cross, RSI, MACD und Bollinger-Bändern. "
+                               "Kurse in Handelswährung, Beträge in EUR.",
+                               className="card-sub"),
+                        html.Div(id="signals-table", children=build_signals_table()),
                     ]),
-                    html.Div(id="split-output", className="split-bars"),
-                ]),
-
-                # Strategien
-                html.Section(id="strategies-output", className="col", style={"gap": "12px"},
-                             children=build_strategy_cards_and_signals(10000)[0]),
-
-                # Signale
-                html.Section(className="card", children=[
-                    html.H3("Aktuelle Signale", className="card-title"),
-                    html.Div(id="signals-table", children=build_signals_table()),
                 ]),
             ]),
 
-            # ---------------- Rechte Spalte ----------------
-            html.Div(className="col", children=[
-                html.Section(className="card", children=[
-                    html.H3("Charts", className="card-title"),
-                    html.P("Wähle einen Titel; die Diagramme werden live aktualisiert.",
-                           className="card-sub"),
+            html.Section(id="strategies-output", className="col",
+                         style={"gap": "12px", "marginTop": "24px"},
+                         children=build_strategy_cards_and_signals(10000)[0]),
+        ]),
+
+        # ---------------- Backtest ----------------
+        html.Section(id="backtest", className="anchor-section", children=[
+            html.Section(className="card backtest-panel", children=[
+                html.H3("Backtest", className="card-title"),
+                html.P("Wie hätte sich dein Portfolio mit monatlichen Einzahlungen entwickelt? "
+                       "(Modell: Cash-Zins, Flatgebühr, Spread, Dividenden, Steuer)",
+                       className="card-sub"),
+                html.Div(className="form-row", children=[
+                    html.Div(className="grow", children=[
+                        html.Div(className="field", children=[
+                            html.Label("Monatlicher Betrag (EUR)"),
+                            dcc.Input(id="backtest-amount", type="number",
+                                      value=200, min=10, step=10,
+                                      className="dash-input", inputMode="numeric",
+                                      persistence=True, persistence_type="local"),
+                        ]),
+                    ]),
+                    html.Div(className="grow", children=[
+                        html.Div(className="field", children=[
+                            html.Label("Zeitraum"),
+                            dcc.Dropdown(
+                                id="backtest-years",
+                                options=[
+                                    {"label": "1 Jahr", "value": 1},
+                                    {"label": "2 Jahre", "value": 2},
+                                    {"label": "3 Jahre", "value": 3},
+                                    {"label": "5 Jahre", "value": 5},
+                                    {"label": "10 Jahre", "value": 10},
+                                ],
+                                value=5, clearable=False,
+                                className="dash-dropdown",
+                                persistence=True, persistence_type="local",
+                            ),
+                        ]),
+                    ]),
+                    html.Button("Backtest starten", id="backtest-btn", n_clicks=0,
+                                className="btn",
+                                style={"width": "170px", "marginBottom": "12px"}),
+                ]),
+                dcc.Loading(
+                    id="loading-backtest", type="circle", color="#00d4ff",
+                    delay_show=200,
+                    children=[html.Div(id="backtest-output", className="empty-state compact",
+                                       children=[
+                                           html.Div("Noch kein Backtest ausgeführt.",
+                                                    style={"fontWeight": "600"}),
+                                           html.Div("Betrag und Zeitraum wählen, dann "
+                                                    "„Backtest starten“.",
+                                                    className="hint"),
+                                       ])],
+                ),
+            ]),
+        ]),
+
+        # ---------------- Charts ----------------
+        html.Section(id="charts", className="anchor-section", children=[
+            html.Div(className="section-head", children=[
+                html.H2("Charts"),
+                html.P("Technische Analyse des gewählten Titels."),
+            ]),
+
+            html.Section(className="card", children=[
+                html.Div(className="chart-toolbar", children=[
+                    html.Div(children=[
+                        html.H3("Kursverlauf", className="card-title"),
+                        html.P("Die Diagramme werden live aktualisiert.",
+                               className="card-sub"),
+                    ]),
                     dcc.Dropdown(
                         id="ticker-dropdown",
                         options=[{"label": get_ticker_label(t), "value": t}
@@ -500,47 +536,45 @@ app.layout = html.Div(children=[
                         value=list(PROCESSED_DATA.keys())[0],
                         clearable=False,
                         className="dash-dropdown",
+                        persistence=True, persistence_type="local",
                     ),
                 ]),
+                dcc.Loading(
+                    id="loading-price", type="circle", color="#00d4ff",
+                    delay_show=250,
+                    children=[dcc.Graph(id="price-chart", config={"scrollZoom": True})],
+                ),
+            ]),
 
+            html.Div(className="main-grid chart-grid", style={"gridTemplateColumns":
+                                                              "repeat(auto-fit, minmax(320px, 1fr))"},
+                     children=[
                 html.Div(className="card", children=[
-                    dcc.Loading(
-                        id="loading-price", type="circle", color="#00d4ff",
-                        delay_show=250,
-                        children=[dcc.Graph(id="price-chart",
-                                            config={"scrollZoom": True})],
-                    ),
+                    dcc.Loading(id="loading-rsi", type="dot",
+                                color="#00d4ff", delay_show=250,
+                                children=[dcc.Graph(id="rsi-chart")]),
                 ]),
-
                 html.Div(className="card", children=[
-                    html.H3("Kennzahlen", className="card-title"),
-                    html.P("Fundamentaldaten (kostenlose yfinance-Quelle, keine Keys).",
-                           className="card-sub"),
-                    dcc.Loading(
-                        id="loading-fundamentals", type="dot", color="#00d4ff",
-                        delay_show=150,
-                        children=[html.Div(
-                            id="fundamentals-output",
-                            className="fundamentals",
-                            children=build_fundamentals(list(PROCESSED_DATA.keys())[0]
-                                                        if PROCESSED_DATA else "SPY"),
-                        )],
-                    ),
+                    dcc.Loading(id="loading-macd", type="dot",
+                                color="#00d4ff", delay_show=250,
+                                children=[dcc.Graph(id="macd-chart")]),
                 ]),
+            ]),
 
-                html.Div(className="main-grid chart-grid", style={"gridTemplateColumns":
-                                                                  "repeat(auto-fit, minmax(320px, 1fr))"}, children=[
-                    html.Div(className="card", children=[
-                        dcc.Loading(id="loading-rsi", type="dot",
-                                    color="#00d4ff", delay_show=250,
-                                    children=[dcc.Graph(id="rsi-chart")]),
-                    ]),
-                    html.Div(className="card", children=[
-                        dcc.Loading(id="loading-macd", type="dot",
-                                    color="#00d4ff", delay_show=250,
-                                    children=[dcc.Graph(id="macd-chart")]),
-                    ]),
-                ]),
+            html.Div(className="card", children=[
+                html.H3("Kennzahlen", className="card-title"),
+                html.P("Fundamentaldaten (kostenlose yfinance-Quelle, keine Keys).",
+                       className="card-sub"),
+                dcc.Loading(
+                    id="loading-fundamentals", type="dot", color="#00d4ff",
+                    delay_show=150,
+                    children=[html.Div(
+                        id="fundamentals-output",
+                        className="fundamentals",
+                        children=build_fundamentals(list(PROCESSED_DATA.keys())[0]
+                                                    if PROCESSED_DATA else "SPY"),
+                    )],
+                ),
             ]),
         ]),
     ]),
@@ -611,10 +645,10 @@ def select_ticker_from_overview(n_clicks, n_intervals):
 def run_dashboard_backtest(n_clicks, amount, years):
     """Führt den Backtest über das Webinterface aus."""
     if n_clicks == 0:
-        return html.Div(className="empty-state", children=[
-            html.Div("Noch kein Backtest ausgeführt. Betrag und Zeitraum oben wählen und auf "
-                     "\"Backtest starten\" klicken. Die erste Berechnung lädt historische Daten "
-                     "und kann einige Sekunden dauern."),
+        return html.Div(className="empty-state compact", children=[
+            html.Div("Noch kein Backtest ausgeführt.", style={"fontWeight": "600"}),
+            html.Div("Betrag und Zeitraum wählen, dann „Backtest starten“.",
+                     className="hint"),
         ])
 
     if not amount or amount < 10:

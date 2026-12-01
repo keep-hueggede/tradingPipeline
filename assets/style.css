@@ -195,6 +195,51 @@ a { color: var(--accent); text-decoration: none; }
     margin: 0 auto;
     padding: var(--s5) clamp(16px, 4vw, 40px);
 }
+.anchor-section { scroll-margin-top: 132px; }
+.anchor-section + .anchor-section { margin-top: var(--s7); }
+
+/* ---------- Bereichs-Navigation ---------- */
+.subnav {
+    position: sticky;
+    top: 69px;
+    z-index: 40;
+    background: rgba(6, 10, 18, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+}
+.subnav-inner {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 clamp(16px, 4vw, 40px);
+    display: flex;
+    gap: var(--s2);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.subnav-inner::-webkit-scrollbar { display: none; }
+.subnav-link {
+    flex: none;
+    padding: 11px 14px;
+    color: var(--text-2);
+    font-size: 13.5px;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+    transition: color var(--fast) var(--ease-out), border-color var(--fast) var(--ease-out);
+}
+.subnav-link:hover { color: #ffffff; border-bottom-color: var(--border-strong); }
+.subnav-link:focus-visible { border-radius: var(--radius-xs); }
+.chart-toolbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--s4);
+    flex-wrap: wrap;
+    margin-bottom: var(--s2);
+}
+.chart-toolbar .dash-dropdown { min-width: min(320px, 100%); }
+.empty-state.compact { padding: var(--s5); }
+.empty-state.compact .hint { margin-top: var(--s1); }
 .section-head { margin: 0 0 var(--s4); }
 .section-head h2 {
     margin: 0;
@@ -711,6 +756,9 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
     .app-header { flex-direction: column; align-items: stretch; text-align: center; }
     .brand { justify-content: center; }
     .status-pill { justify-content: center; }
+    .header-actions { justify-content: center; }
+    .subnav { position: static; }
+    .anchor-section { scroll-margin-top: 24px; }
     body { font-size: 14px; }
     .card { padding: var(--s4); }
 }
