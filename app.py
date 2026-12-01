@@ -271,6 +271,14 @@ def chart_font():
     return {"family": "Inter, system-ui, sans-serif", "color": "#f8fafc"}
 
 
+def triggered_id():
+    """ID des auslösenden Components; außerhalb eines Callbacks None."""
+    try:
+        return callback_context.triggered_id
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------------------
 # Layout
 # ---------------------------------------------------------------------------
@@ -291,7 +299,12 @@ app.layout = html.Div(children=[
                 html.P("Marktanalyse · Investmentstrategien · Backtest"),
             ]),
         ]),
-        html.Div(id="status-bar", className="status-pill", children="Verbinde…"),
+        html.Div(className="header-actions", children=[
+            html.Button("Aktualisieren", id="refresh-btn", n_clicks=0,
+                        className="btn btn-ghost", title="Marktdaten jetzt neu laden"),
+            html.Div(id="status-bar", className="status-pill", role="status",
+                     **{"aria-live": "polite"}, children="Verbinde…"),
+        ]),
     ]),
 
     html.Main(className="container", children=[
@@ -480,26 +493,26 @@ app.layout = html.Div(children=[
     Output("status-bar", "className"),
     Output("market-overview", "children"),
     Input("auto-refresh-interval", "n_intervals"),
+    Input("refresh-btn", "n_clicks"),
 )
-def auto_refresh(n_intervals):
+def auto_refresh(n_intervals, refresh_clicks):
     """Aktualisiert Daten im Hintergrund, Status-Pill und Marktübersicht."""
     global PROCESSED_DATA, STRATEGY_ENGINE
 
-    if n_intervals > 0:
+    if triggered_id() == "refresh-btn" or n_intervals > 0:
         data_manager.refresh()
 
     PROCESSED_DATA = data_manager.get_data()
     STRATEGY_ENGINE = data_manager.get_strategy_engine()
 
     status = data_manager.get_status()
-    loading_cls = "status-pill loading" if status["is_loading"] else "status-pill"
+    view = status_view(status)
     pill = html.Span(children=[
         html.Span("", className="dot"),
-        html.Span(f"Letzte Aktualisierung: {status['last_update']}  ·  "
-                  f"Intervall {status['refresh_interval']}s"),
+        html.Span(view["text"]),
+        html.Span(f" ({status['last_update']})", className="status-absolute"),
     ])
-    chips = build_market_chips()
-    return pill, loading_cls, chips
+    return pill, "status-pill " + view["kind"], build_market_chips()
 
 
 @app.callback(

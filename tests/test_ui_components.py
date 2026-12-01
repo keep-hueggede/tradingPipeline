@@ -69,5 +69,14 @@ class TestMarketChips(_SyntheticData):
         self.assertTrue(price.children.startswith("104,00"), price.children)
 
 
+class TestStatusPill(unittest.TestCase):
+    def test_auto_refresh_returns_pill_class_and_chips(self):
+        pill, cls, chips = app_module.auto_refresh(0, 0)
+        self.assertIn("status-pill", cls)
+        self.assertIn(cls.split()[-1], ("ok", "loading", "error"))
+        self.assertIsInstance(chips, list)
+        self.assertIn("dot", str(pill))
+
+
 if __name__ == "__main__":
     unittest.main()
