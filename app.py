@@ -784,6 +784,14 @@ def update_fundamentals(ticker):
     return build_fundamentals(ticker)
 
 
+@app.server.route("/api/health")
+def health():
+    """Liveness check for the update script and monitoring."""
+    status = data_manager.get_status()
+    return {"status": "ok", "tickers": status["num_tickers"],
+            "last_update": status["last_update"]}
+
+
 def create_app():
     """Erstellt und gibt die Dash-App zurück."""
     return app
@@ -800,8 +808,9 @@ def run_server(host: str = None, port: int = None):
     print(f"Auto-Update Intervall: {config.refresh_interval_seconds}s")
     print("=" * 60 + "\n")
 
-    # Debug deaktivieren für Produktions-Build (wichtig für PyInstaller)
-    app.run(debug=False, host=host, port=port)
+    # Production WSGI server; one process so the background refresh runs once
+    from waitress import serve
+    serve(app.server, host=host, port=port, threads=8, ident=None)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ hiddenimports += collect_submodules('dash')
 hiddenimports += collect_submodules('plotly')
 hiddenimports += collect_submodules('yfinance')
 hiddenimports += collect_submodules('ta')
+hiddenimports += collect_submodules('waitress')
 hiddenimports += collect_submodules('pandas')
 
 # Plotly Daten (Templates, Contour-Plots etc.)
