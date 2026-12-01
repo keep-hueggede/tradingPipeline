@@ -108,6 +108,71 @@ Ergebnis: `dist/TradingPipeline`
 
 > **Hinweis Linux**: Ein Executable ist nur auf der gleichen oder kompatiblen Linux-Distribution ausführbar. Für eine vollständig eigenständige Distribution kann das Binary direkt kopiert werden.
 
+## Betrieb auf dem Server (dagobert.rwx-dev.de)
+
+```
+Browser --HTTPS--> Apache (Reverse-Proxy) --> thaddaeus (waitress, 127.0.0.1:8050)
+```
+
+Die App läuft als Systemdienst unter eigenem Nutzer und lauscht nur auf
+`127.0.0.1`; nach außen spricht nur Apache mit HTTPS. Vorlagen liegen in `deploy/`.
+
+### Releases
+
+Ein Versions-Tag führt die Tests aus, baut das Linux-Binary (unter Debian 11,
+läuft daher auch auf älteren Servern), prüft per `/api/health`, dass es startet,
+und veröffentlicht ein GitHub-Release mit `thaddaeus` und `SHA256SUMS`
+(`.github/workflows/release.yml`):
+
+```bash
+git tag v1.0.0 && git push keep-huegge@github v1.0.0
+```
+
+### Einmalige Einrichtung (als root)
+
+Voraussetzung: DNS-Eintrag für `dagobert.rwx-dev.de` zeigt auf den Server.
+
+```bash
+# Nutzer und Verzeichnis
+useradd --system --home /var/www/dagobert.rwx-dev.de --shell /usr/sbin/nologin dagobert
+mkdir -p /var/www/dagobert.rwx-dev.de && chown dagobert: /var/www/dagobert.rwx-dev.de
+
+# Dienst und Update-Skript
+cp deploy/dagobert.service /etc/systemd/system/ && systemctl daemon-reload
+install -m 755 deploy/dagobert-update.sh /usr/local/bin/dagobert-update
+dagobert-update                 # lädt das neueste Release und startet den Dienst
+systemctl enable dagobert
+
+# Apache mit HTTPS
+a2enmod ssl headers proxy proxy_http deflate http2
+certbot certonly --apache -d dagobert.rwx-dev.de
+cp deploy/dagobert.rwx-dev.de.conf /etc/apache2/sites-available/
+a2ensite dagobert.rwx-dev.de && apachectl configtest && systemctl reload apache2
+```
+
+### Updates
+
+```bash
+sudo dagobert-update --check   # installierte und neueste Version anzeigen
+sudo dagobert-update           # neueste Version installieren
+sudo dagobert-update v1.0.0    # bestimmte Version (auch zurück)
+```
+
+Das Skript lädt das Binary aus dem Release, prüft die SHA-256-Summe, behält das
+alte Binary als `.bak`, startet den Dienst neu und wartet auf `/api/health`.
+Kommt der Dienst nicht hoch, wird das alte Binary automatisch zurückgespielt.
+Die installierte Version steht in `.release` im Anwendungsverzeichnis.
+Anpassbar in `/etc/default/dagobert-update` (z.B. `APP_DIR`, `HEALTH_URL`).
+
+Optional automatisch jede Nacht:
+
+```bash
+sudo cp deploy/dagobert-update.service deploy/dagobert-update.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now dagobert-update.timer
+```
+
+Logs: `journalctl -u dagobert -f`
+
 ## Konfiguration
 
 Alle Parameter in `config.py`:
@@ -151,6 +216,8 @@ TradingPipeline/
 ├── build_windows.bat   # Windows-Build-Skript
 ├── build_linux.sh      # Linux-Build-Skript
 ├── requirements.txt    # Python-Abhängigkeiten
+├── deploy/             # systemd-Units, Update-Skript, Apache-vhost
+├── .github/workflows/  # CI und Releases
 └── dist/               # Erzeugte Binaries
 ```
 
