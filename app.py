@@ -19,7 +19,8 @@ from signals import SignalGenerator
 from strategies import StrategyEngine
 from data_manager import DataManager
 from backtest import run_backtest_analysis, RISK_ORDER, RISK_NAMES, RISK_COLORS
-from formatting import format_currency, format_number, price_symbol, status_view
+from formatting import (format_currency, format_number, format_percent,
+                        price_symbol, status_view)
 
 
 # Assets auch im gebündelten PyInstaller-Build auffindbar machen
@@ -121,7 +122,7 @@ def build_market_chips():
                     html.Span(className="cc-price",
                               children=format_currency(close, price_symbol(ticker))),
                     html.Span(
-                        f"{change:+.2f}%",
+                        format_percent(change, 2, signed=True),
                         className="cc-change " + ("up" if change > 0 else ("down" if change < 0 else "flat")),
                     ),
                 ]),
@@ -170,7 +171,8 @@ def build_signals_table():
             ]),
             html.Td(format_currency(latest.get("Price", 0), price_symbol(ticker)),
                     className="num"),
-            html.Td(html.Span(f"{change:+.2f}%", className="cc-change " + change_cls),
+            html.Td(html.Span(format_percent(change, 2, signed=True),
+                              className="cc-change " + change_cls),
                     className="num"),
             html.Td(_signal_cell(latest.get("Combined", 0)), className="num"),
         ]))
@@ -241,7 +243,7 @@ def _allocation_children(strat, amount):
         pct = value / amount * 100 if amount else 0
         segments.append(html.Div(
             className="alloc-seg",
-            title=f"{ticker}: {format_currency(value)} ({pct:.1f} %)",
+            title=f"{ticker}: {format_currency(value)} ({format_percent(pct)})",
             style={"width": f"{pct}%", "background": ALLOC_COLORS[index % len(ALLOC_COLORS)]},
         ))
     if cash > 0.005:
@@ -258,7 +260,7 @@ def _allocation_children(strat, amount):
         ]),
         html.Span(children=[
             html.Span("Cash: ", className="alloc-key"),
-            html.Span(f"{format_currency(cash)} ({cash / amount * 100 if amount else 0:.0f} %)",
+            html.Span(f"{format_currency(cash)} ({format_percent(cash / amount * 100 if amount else 0, 0)})",
                       className="alloc-val"),
         ]),
     ])
@@ -291,8 +293,8 @@ def build_strategy_cards_and_signals(amount=10000):
                         html.Div(get_company_name(ticker), className="sub"),
                     ]),
                     html.Td(format_currency(value), className="num"),
-                    html.Td(f"{value / amount * 100:.1f} %", className="num"),
-                    html.Td(f"{shares:.2f} Stk.", className="num"),
+                    html.Td(format_percent(value / amount * 100), className="num"),
+                    html.Td(f"{format_number(shares)} Stk.", className="num"),
                 ]))
         summary, bar = _allocation_children(strat, amount)
 
@@ -311,7 +313,7 @@ def build_strategy_cards_and_signals(amount=10000):
                                 "fontSize": "13px"}, children=[
                                 html.Span(children=[
                                     html.Span("Volatilität: ", style={"color": "#94a3b8"}),
-                                    html.Span(f"{strat.expected_volatility*100:.1f}%",
+                                    html.Span(format_percent(strat.expected_volatility * 100),
                                               style={"color": "#f8fafc", "fontWeight": "700"}),
                                 ]),
                                 html.Span(children=[
@@ -551,13 +553,13 @@ app.layout = html.Div(children=[
                     html.Summary("Modellannahmen"),
                     html.Div(className="assumption-grid", children=[
                         html.Span([html.Span("Ordergebühr: ", className="assumption-key"),
-                                   html.Span(f"{config.order_fee:.2f} € pro Kauf")]),
+                                   html.Span(f"{format_currency(config.order_fee)} pro Kauf")]),
                         html.Span([html.Span("Spread: ", className="assumption-key"),
-                                   html.Span(f"{config.spread_pct * 100:.2f} %")]),
+                                   html.Span(format_percent(config.spread_pct * 100, 2))]),
                         html.Span([html.Span("Cash-Zins: ", className="assumption-key"),
-                                   html.Span(f"{config.cash_interest_rate * 100:.2f} % p.a.")]),
+                                   html.Span(f"{format_percent(config.cash_interest_rate * 100, 2)} p.a.")]),
                         html.Span([html.Span("Abgeltungssteuer: ", className="assumption-key"),
-                                   html.Span(f"{config.tax_rate * 100:.3f} %")]),
+                                   html.Span(format_percent(config.tax_rate * 100, 3))]),
                         html.Span([html.Span("Einzahlung: ", className="assumption-key"),
                                    html.Span("monatlich, Dividenden werden reinvestiert")]),
                     ]),
@@ -766,13 +768,13 @@ def run_dashboard_backtest(n_clicks, amount, years):
         s = stats[risk]
         color = RISK_COLORS_LOCAL.get(risk, RISK_COLORS.get(risk, "#00d4ff"))
         rows = [
-            ("Endstand", f"€{s['final']:,.2f}", "#f8fafc"),
-            ("Gewinn", f"€{s['growth']:+,.2f}", COLOR_LOW),
-            ("Gesamtrendite", f"{s['total_return']:+.1f}%", "#f8fafc"),
-            ("p.a. (CAGR)", f"{s['cagr']:+.2f}%", "#f8fafc"),
-            ("Max. Drawdown", f"{s['max_drawdown'] * 100:.1f}%", COLOR_HIGH),
-            ("Sortino", f"{s['sortino']:.2f}", "#f8fafc"),
-            ("Steuern (26,4 %)", f"€{s['tax']:,.2f}", "#e2e8f0"),
+            ("Endstand", format_currency(s["final"]), "#f8fafc"),
+            ("Gewinn", format_currency(s["growth"], signed=True), COLOR_LOW),
+            ("Gesamtrendite", format_percent(s["total_return"], 1, signed=True), "#f8fafc"),
+            ("p.a. (CAGR)", format_percent(s["cagr"], 2, signed=True), "#f8fafc"),
+            ("Max. Drawdown", format_percent(s["max_drawdown"] * 100), COLOR_HIGH),
+            ("Sortino", format_number(s["sortino"]), "#f8fafc"),
+            ("Steuern (26,4 %)", format_currency(s["tax"]), "#e2e8f0"),
         ]
         stat_cards.append(html.Div(className="stat-card",
                                    style={"borderLeft": f"4px solid {color}"}, children=[
@@ -819,13 +821,13 @@ def run_dashboard_backtest(n_clicks, amount, years):
     return html.Div(style={"display": "flex", "flexDirection": "column", "gap": "20px"}, children=[
         html.Div(className="meta-row", children=[
             html.Span("Betrag: "),
-            html.Span(f"€{amount:,.2f} monatlich", style={"color": "#f8fafc", "fontWeight": "700"}),
+            html.Span(f"{format_currency(amount)} monatlich", style={"color": "#f8fafc", "fontWeight": "700"}),
             html.Span("|", style={"opacity": "0.4"}),
             html.Span("Zeitraum: "),
-            html.Span(f"{result['years']:.1f} Jahre", style={"color": "#f8fafc", "fontWeight": "700"}),
+            html.Span(f"{format_number(result['years'], 1)} Jahre", style={"color": "#f8fafc", "fontWeight": "700"}),
             html.Span("|", style={"opacity": "0.4"}),
             html.Span("Einzahlungen gesamt: "),
-            html.Span(f"€{result['total_contributed']:,.2f}", style={"color": "#f8fafc", "fontWeight": "700"}),
+            html.Span(format_currency(result["total_contributed"]), style={"color": "#f8fafc", "fontWeight": "700"}),
             html.Button("CSV exportieren", id="backtest-download-btn", n_clicks=0,
                         className="btn btn-ghost", style={"marginLeft": "auto"}),
         ]),
@@ -879,7 +881,7 @@ def update_split(years_to_goal):
         bars.append(html.Div(className="split-bar", children=[
             html.Div(className="rb-head", children=[
                 html.Span(name),
-                html.Span(f"{pct:.1f}%", style={"color": colors[name]}),
+                html.Span(format_percent(pct), style={"color": colors[name]}),
             ]),
             html.Div(className="rb-track", children=[
                 html.Div(className="rb-fill", style={"width": f"{pct}%",

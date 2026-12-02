@@ -10,7 +10,7 @@ from typing import Optional
 EURO_SUFFIXES = (".DE", ".F", ".MU", ".SG", ".BE", ".DU", ".HM", ".HA")
 
 
-def format_number(value, decimals: int = 2) -> str:
+def format_number(value, decimals: int = 2, signed: bool = False) -> str:
     """Formatiert eine Zahl deutsch: Tausenderpunkt, Dezimalkomma."""
     try:
         number = float(value)
@@ -18,13 +18,19 @@ def format_number(value, decimals: int = 2) -> str:
         return "–"
     if not math.isfinite(number):
         return "–"
-    text = f"{number:,.{decimals}f}"
+    text = f"{number:+,.{decimals}f}" if signed else f"{number:,.{decimals}f}"
     return text.replace(",", "\u00a0").replace(".", ",").replace("\u00a0", ".")
 
 
-def format_currency(value, symbol: str = "€", decimals: int = 2) -> str:
+def format_currency(value, symbol: str = "€", decimals: int = 2,
+                    signed: bool = False) -> str:
     """Formatiert einen Betrag als '1.234,56 €'."""
-    return f"{format_number(value, decimals)} {symbol}"
+    return f"{format_number(value, decimals, signed)} {symbol}"
+
+
+def format_percent(value, decimals: int = 1, signed: bool = False) -> str:
+    """Formatiert einen Prozentwert als '12,3 %'."""
+    return f"{format_number(value, decimals, signed)} %"
 
 
 def price_symbol(ticker: str) -> str:

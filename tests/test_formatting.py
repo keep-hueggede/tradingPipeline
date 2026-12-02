@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from formatting import (
     format_currency,
     format_number,
+    format_percent,
     interval_label,
     price_symbol,
     relative_time,
@@ -21,6 +22,10 @@ class TestFormatting(unittest.TestCase):
         self.assertEqual(format_number(-1234.5), "-1.234,50")
         self.assertEqual(format_number(0, 0), "0")
 
+    def test_format_number_signed(self):
+        self.assertEqual(format_number(12.5, 1, signed=True), "+12,5")
+        self.assertEqual(format_number(-12.5, 1, signed=True), "-12,5")
+
     def test_format_number_handles_missing_and_invalid_values(self):
         self.assertEqual(format_number(None), "–")
         self.assertEqual(format_number(float("nan")), "–")
@@ -29,6 +34,11 @@ class TestFormatting(unittest.TestCase):
     def test_format_currency_appends_symbol(self):
         self.assertEqual(format_currency(1234.5, "$"), "1.234,50 $")
         self.assertEqual(format_currency(10, "€", 0), "10 €")
+        self.assertEqual(format_currency(-5, "€", 2, signed=True), "-5,00 €")
+
+    def test_format_percent(self):
+        self.assertEqual(format_percent(12.34), "12,3 %")
+        self.assertEqual(format_percent(0.5, 2, signed=True), "+0,50 %")
 
     def test_price_symbol_by_exchange(self):
         self.assertEqual(price_symbol("AAPL"), "$")

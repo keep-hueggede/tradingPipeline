@@ -49,7 +49,7 @@ class TestSignalsTable(_SyntheticData):
         self.assertEqual(len(rows), 2)
         main_row, detail_row = rows
         texts = [cell.children for cell in main_row.children]
-        self.assertIn("+0.97%", str(texts[2]))
+        self.assertIn("+0,97 %", str(texts[2]))
         self.assertIn("KAUFEN", str(texts[3]))
         self.assertIn("Indikatoren anzeigen", str(detail_row.children[0]))
 
