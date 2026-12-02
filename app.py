@@ -47,9 +47,6 @@ app.index_string = """<!DOCTYPE html>
     <meta name="theme-color" content="#060a12">
     {%metas%}
     <title>Thaddäus Trader</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
     <link rel="icon" href="__FAVICON_ICO__">
     <link rel="icon" type="image/svg+xml" href="__FAVICON_SVG__" sizes="any">
     <link rel="apple-touch-icon" href="__APPLE_TOUCH_ICON__">
