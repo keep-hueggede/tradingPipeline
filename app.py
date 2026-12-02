@@ -73,7 +73,8 @@ app.index_string = (
 # Rubriken-Farben (semantisch, deckungsgleich mit Style-Tokens v3)
 COLOR_LOW = "#10b981"      # konservativ / kaufen
 COLOR_MEDIUM = "#f59e0b"   # ausgewogen / halten
-COLOR_HIGH = "#ef4444"     # aggressiv / verkaufen
+COLOR_HIGH = "#ef4444"     # aggressiv / verkaufen (Linien, Punkte)
+COLOR_HIGH_TEXT = "#f87171"  # Rot für Text (besserer Kontrast auf dunklem Grund)
 RISK_COLORS_LOCAL = {"LOW": COLOR_LOW, "MEDIUM": COLOR_MEDIUM, "HIGH": COLOR_HIGH}
 SIGNAL_MAP = {1: ("buy", "KAUFEN"), (-1): ("sell", "VERKAUFEN"), 0: ("hold", "HALTEN")}
 SIGNAL_DETAILS = (
@@ -109,8 +110,6 @@ def build_market_chips():
             id={"type": "overview-chip", "index": ticker},
             n_clicks=0,
             className="ticker-chip",
-            title=f"{get_ticker_label(ticker)} auswählen",
-            **{"aria-label": f"{get_ticker_label(ticker)} auswählen"},
             children=[
                 html.Div(style={"display": "flex", "alignItems": "center",
                                 "gap": "6px", "justifyContent": "space-between"}, children=[
@@ -128,6 +127,8 @@ def build_market_chips():
                 ]),
                 html.Div(label, className="cc-signal-label",
                          style={"color": {"buy": COLOR_LOW, "sell": COLOR_HIGH, "hold": COLOR_MEDIUM}[dot_cls]}),
+                # Für Screenreader: sichtbarer Text bleibt der Name, die Aktion wird ergänzt.
+                html.Span(" auswählen", className="visually-hidden"),
             ],
         ))
     return chips
@@ -443,7 +444,7 @@ app.layout = html.Div(children=[
                         html.Div(className="form-row", children=[
                             html.Div(className="grow", children=[
                                 html.Div(className="field", children=[
-                                    html.Label("Betrag (EUR)"),
+                                    html.Label("Betrag (EUR)", htmlFor="investment-amount"),
                                     dcc.Input(
                                         id="investment-amount", type="number",
                                         value=10000, min=100, step=100,
@@ -506,7 +507,7 @@ app.layout = html.Div(children=[
                 html.Div(className="form-row", children=[
                     html.Div(className="grow", children=[
                         html.Div(className="field", children=[
-                            html.Label("Monatlicher Betrag (EUR)"),
+                            html.Label("Monatlicher Betrag (EUR)", htmlFor="backtest-amount"),
                             dcc.Input(id="backtest-amount", type="number",
                                       value=200, min=10, step=10,
                                       className="dash-input", inputMode="numeric",
@@ -515,7 +516,7 @@ app.layout = html.Div(children=[
                     ]),
                     html.Div(className="grow", children=[
                         html.Div(className="field", children=[
-                            html.Label("Zeitraum"),
+                            html.Label("Zeitraum", htmlFor="backtest-years"),
                             dcc.Dropdown(
                                 id="backtest-years",
                                 options=[
@@ -772,7 +773,7 @@ def run_dashboard_backtest(n_clicks, amount, years):
             ("Gewinn", format_currency(s["growth"], signed=True), COLOR_LOW),
             ("Gesamtrendite", format_percent(s["total_return"], 1, signed=True), "#f8fafc"),
             ("p.a. (CAGR)", format_percent(s["cagr"], 2, signed=True), "#f8fafc"),
-            ("Max. Drawdown", format_percent(s["max_drawdown"] * 100), COLOR_HIGH),
+            ("Max. Drawdown", format_percent(s["max_drawdown"] * 100), COLOR_HIGH_TEXT),
             ("Sortino", format_number(s["sortino"]), "#f8fafc"),
             ("Steuern (26,4 %)", format_currency(s["tax"]), "#e2e8f0"),
         ]
@@ -814,7 +815,7 @@ def run_dashboard_backtest(n_clicks, amount, years):
             {"if": {"row_index": "odd"}, "backgroundColor": "#162032"},
             {"if": {"column_id": "Konservativ"}, "color": COLOR_LOW, "fontWeight": "700"},
             {"if": {"column_id": "Ausgewogen"}, "color": COLOR_MEDIUM, "fontWeight": "700"},
-            {"if": {"column_id": "Aggressiv"}, "color": COLOR_HIGH, "fontWeight": "700"},
+            {"if": {"column_id": "Aggressiv"}, "color": COLOR_HIGH_TEXT, "fontWeight": "700"},
         ],
     )
 
@@ -1088,6 +1089,12 @@ def health():
     status = data_manager.get_status()
     return {"status": "ok", "tickers": status["num_tickers"],
             "last_update": status["last_update"]}
+
+
+@app.server.route("/robots.txt")
+def robots():
+    """Private Anwendung: Suchmaschinen sollen nichts indexieren."""
+    return "User-agent: *\nDisallow: /\n", 200, {"Content-Type": "text/plain"}
 
 
 def create_app():

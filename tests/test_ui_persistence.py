@@ -115,6 +115,13 @@ class TestUIPersistence(unittest.TestCase):
         total_rows = sum(len(group.children) - 1 for group in fund_div.children)
         self.assertEqual(total_rows, 18)
 
+    def test_robots_txt_disallows_crawlers(self):
+        """Die private App liefert eine gültige robots.txt aus."""
+        client = app_module.app.server.test_client()
+        response = client.get("/robots.txt")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Disallow: /", response.get_data(as_text=True))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -195,6 +195,18 @@ a { color: var(--accent); text-decoration: none; }
 .skip-link:focus {
     left: 0;
 }
+/* Nur für Screenreader sichtbar */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .container {
     max-width: 1440px;
@@ -787,6 +799,14 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 /* ---------- DataTable ---------- */
 .dash-table-container .dash-spreadsheet-container .dash-spreadsheet-inner table { font-family: var(--font); }
 .backtest-table { margin-top: var(--s3); }
+/* Seitenzahlen-Eingabe der Tabelle lesbar machen */
+.dash-table-container .current-page {
+    color: var(--text-1) !important;
+    background: var(--bg2);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    font-family: var(--mono);
+}
 
 /* ---------- Footer ---------- */
 .app-footer {

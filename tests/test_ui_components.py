@@ -68,6 +68,14 @@ class TestMarketChips(_SyntheticData):
         self.assertTrue(price.children.endswith("$"), price.children)
         self.assertTrue(price.children.startswith("104,00"), price.children)
 
+    def test_chip_accessible_name_matches_visible_text(self):
+        """Kein aria-label: der sichtbare Text ist der Name, die Aktion ergänzt."""
+        chip = app_module.build_market_chips()[0]
+        self.assertNotIn("aria-label", chip.to_plotly_json()["props"])
+        hidden = chip.children[-1]
+        self.assertEqual(hidden.className, "visually-hidden")
+        self.assertIn("auswählen", hidden.children)
+
 
 from backtest import RISK_COLORS, build_plotly_backtest_figure
 from strategies import StrategyEngine
