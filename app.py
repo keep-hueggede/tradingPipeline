@@ -67,6 +67,9 @@ app.index_string = (
 )
 
 
+# Shared legal pages for all rwx-dev.de sites
+LEGAL_URL = "https://me.rwx-dev.de/"
+
 # Rubriken-Farben (semantisch, deckungsgleich mit Style-Tokens v3)
 COLOR_LOW = "#10b981"      # konservativ / kaufen
 COLOR_MEDIUM = "#f59e0b"   # ausgewogen / halten
@@ -643,6 +646,11 @@ app.layout = html.Div(children=[
     html.Footer(className="app-footer", children=[
         html.Span("© Thaddäus Trader – reine technische Analyse, keine Anlageberatung"),
         html.Span(f"Daten-Refresh alle {config.refresh_interval_seconds}s"),
+        html.Span(className="footer-links", children=[
+            html.A("Impressum", href=LEGAL_URL + "impressum.html"),
+            " · ",
+            html.A("Datenschutz", href=LEGAL_URL + "datenschutz.html"),
+        ]),
     ]),
 ])
 
