@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="thaddaeus-logo-title">
+  <title id="thaddaeus-logo-title">Thaddäus Trader</title>
+  <rect width="100" height="100" rx="24" fill="#00d4ff"/>
+  <path d="M25 70 L45 45 L60 58 L78 28"
+        fill="none" stroke="#051216" stroke-width="9"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

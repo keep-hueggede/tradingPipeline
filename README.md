@@ -210,6 +210,7 @@ TradingPipeline/
 ├── backtest.py         # Historische Backtest-Simulation
 ├── visualization.py    # Matplotlib-Diagramme
 ├── app.py              # Dash-Webinterface
+├── assets/             # Design-System (style.css), Logo und Favicons
 ├── main.py             # Einmal-Analyse
 ├── run.py              # CLI-Einstiegspunkt
 ├── build.spec          # PyInstaller-Build-Spezifikation
