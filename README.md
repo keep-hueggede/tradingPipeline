@@ -59,13 +59,14 @@ python run.py --refresh 60 --port 9000
 
 ## Webinterface
 
-- **Marktübersicht**: Klickbare Ticker-Kacheln (Kurs, Tagesänderung, Signal) zum schnellen Chart-Wechsel
-- **Investmentbetrag**: Betrag eingeben und "Berechnen" klicken → 3 Strategien (Konservativ/Ausgewogen/Agressiv) mit Allokation je Aktie
-- **Backtest**: Monatsbetrag und Zeitraum wählen → Diagramm, Kennzahlen (Endstand inkl. nach Steuern, Gewinn, Gesamtrendite, p.a., Max. Drawdown, Sortino) und Monatstabelle
+- **Marktübersicht**: Klickbare Ticker-Kacheln (Kurs in Handelswährung, Tagesänderung, Signal) zum schnellen Chart-Wechsel
+- **Investmentbetrag**: Betrag eingeben und "Berechnen" klicken → 3 Strategien (Konservativ/Ausgewogen/Agressiv) mit Allokation je Aktie inkl. Cash-Anteil
+- **Backtest**: Monatsbetrag und Zeitraum wählen → Diagramm, Kennzahlen (Endstand inkl. nach Steuern, Gewinn, Gesamtrendite, p.a., Max. Drawdown, Sortino), Monatstabelle und CSV-Export
 - **Glidepath**: Anlagehorizont (0–40 Jahre) wählen → dynamische Aufteilung zwischen konservativ/ausgewogen/aggressiv
-- **Charts**: Ticker per Dropdown wählen → Preis-, RSI- und MACD-Diagramme
-- **Signale**: Live-Tabelle mit KAUFEN/VERKAUFEN/HALTEN für alle Ticker
-- **Auto-Update**: Daten werden automatisch im Hintergrund aktualisiert (Status oben in der Kopfzeile)
+- **Charts**: Ticker per Dropdown wählen → Preis-, RSI- und MACD-Diagramme; Overlays (SMA, Bollinger, Signale) einzeln zuschaltbar
+- **Signale**: Live-Tabelle mit KAUFEN/VERKAUFEN/HALTEN für alle Ticker; Indikatoren pro Ticker aufklappbar
+- **Navigation**: Sticky-Unternavigation springt zu Übersicht, Investieren, Backtest und Charts
+- **Auto-Update**: Daten werden automatisch im Hintergrund aktualisiert; Status und manueller Refresh in der Kopfzeile
 
 ## Als Standalone-Binary ausführen (ohne Python)
 
