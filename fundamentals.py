@@ -71,6 +71,12 @@ class _Cache:
 _cache = _Cache(CACHE_TTL_SECONDS)
 
 
+def _num(value: float, decimals: int = 2) -> str:
+    """Zahl mit deutschem Tausenderpunkt und Dezimalkomma."""
+    text = f"{value:,.{decimals}f}"
+    return text.replace(",", "\u00a0").replace(".", ",").replace("\u00a0", ".")
+
+
 def _fmt(value: Optional[float], kind: str, symbol: str = "€") -> str:
     """Formatiert einen Wert entsprechend seiner Art; None -> '–'."""
     if value is None:
@@ -81,21 +87,21 @@ def _fmt(value: Optional[float], kind: str, symbol: str = "€") -> str:
         return str(value)
     if kind == "currency":
         if abs(v) >= 1e12:
-            return f"{(v / 1e12):.2f} Bio. {symbol}"
+            return f"{_num(v / 1e12)} Bio. {symbol}"
         if abs(v) >= 1e9:
-            return f"{(v / 1e9):.2f} Mrd. {symbol}"
+            return f"{_num(v / 1e9)} Mrd. {symbol}"
         if abs(v) >= 1e6:
-            return f"{(v / 1e6):.2f} Mio. {symbol}"
-        return f"{v:,.2f} {symbol}"
+            return f"{_num(v / 1e6)} Mio. {symbol}"
+        return f"{_num(v)} {symbol}"
     if kind == "percent":
-        return f"{v * 100:.2f} %"
+        return f"{_num(v * 100)} %"
     if kind == "pctpoints":
         # yfinance liefert dividendYield bereits in Prozentpunkten (z. B. 0.34 = 0.34 %)
-        return f"{v:.2f} %"
+        return f"{_num(v)} %"
     if kind == "float1":
-        return f"{v:.1f}"
+        return _num(v, 1)
     if kind == "float2":
-        return f"{v:.2f}"
+        return _num(v, 2)
     return str(value)
 
 
