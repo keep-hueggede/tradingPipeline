@@ -183,11 +183,38 @@ class TestBacktestExport(unittest.TestCase):
 
 class TestStatusPill(unittest.TestCase):
     def test_auto_refresh_returns_pill_class_and_chips(self):
-        pill, cls, chips = app_module.auto_refresh(0, 0)
+        pill, cls, chips, options = app_module.auto_refresh(0, 0)
         self.assertIn("status-pill", cls)
         self.assertIn(cls.split()[-1], ("ok", "loading", "error"))
         self.assertIsInstance(chips, list)
+        self.assertIsInstance(options, list)
         self.assertIn("dot", str(pill))
+
+
+class TestEmptyState(unittest.TestCase):
+    def test_charts_show_placeholder_without_data(self):
+        original_data = app_module.PROCESSED_DATA
+        original_get = app_module.data_manager.get_data
+        app_module.data_manager.get_data = lambda: {}
+        try:
+            figures = app_module.update_charts(None, 0, [])
+        finally:
+            app_module.data_manager.get_data = original_get
+            app_module.PROCESSED_DATA = original_data
+        self.assertEqual(len(figures), 3)
+        self.assertIn("Lade Marktdaten", figures[0].layout.annotations[0].text)
+
+    def test_strategy_cards_show_placeholder_without_data(self):
+        original_data = app_module.PROCESSED_DATA
+        original_engine = app_module.STRATEGY_ENGINE
+        app_module.PROCESSED_DATA = {}
+        app_module.STRATEGY_ENGINE = None
+        try:
+            cards, signals = app_module.build_strategy_cards_and_signals(10000)
+        finally:
+            app_module.PROCESSED_DATA = original_data
+            app_module.STRATEGY_ENGINE = original_engine
+        self.assertIn("Lade Marktdaten", str(cards[0]))
 
 
 if __name__ == "__main__":

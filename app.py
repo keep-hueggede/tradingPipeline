@@ -83,9 +83,8 @@ SIGNAL_DETAILS = (
 )
 
 
-# Globale Daten laden
+# Globale Daten laden (asynchron, damit die Seite sofort ausgeliefert wird)
 data_manager = DataManager()
-data_manager.load_initial()
 data_manager.start_background_refresh()
 PROCESSED_DATA = data_manager.get_data()
 STRATEGY_ENGINE = data_manager.get_strategy_engine()
@@ -271,6 +270,13 @@ def build_strategy_cards_and_signals(amount=10000):
     if not amount or amount < 100:
         amount = 10000
 
+    if STRATEGY_ENGINE is None or not PROCESSED_DATA:
+        return [html.Div(className="empty-state", children=[
+            html.Div("Lade Marktdaten …", style={"fontWeight": "600"}),
+            html.Div("Strategien erscheinen, sobald die Kurse geladen sind.",
+                     className="hint"),
+        ])], build_signals_table()
+
     strategies = STRATEGY_ENGINE.get_all_strategies(amount)
     strategy_cards = []
     for strat in strategies:
@@ -343,6 +349,22 @@ def build_strategy_cards_and_signals(amount=10000):
 
 def chart_font():
     return {"family": "Inter, system-ui, sans-serif", "color": "#f8fafc"}
+
+
+def empty_figure(message="Lade Marktdaten …"):
+    """Platzhalterdiagramm, solange noch keine Kurse geladen sind."""
+    figure = go.Figure()
+    figure.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="#111827",
+        plot_bgcolor="#0d1526",
+        xaxis={"visible": False},
+        yaxis={"visible": False},
+        margin={"l": 20, "r": 20, "t": 20, "b": 20},
+        annotations=[{"text": message, "showarrow": False,
+                      "font": {"color": "#94a3b8", "size": 14}}],
+    )
+    return figure
 
 
 def triggered_id():
@@ -572,7 +594,7 @@ app.layout = html.Div(children=[
                         id="ticker-dropdown",
                         options=[{"label": get_ticker_label(t), "value": t}
                                  for t in PROCESSED_DATA.keys()],
-                        value=list(PROCESSED_DATA.keys())[0],
+                        value=next(iter(PROCESSED_DATA), None),
                         clearable=False,
                         className="dash-dropdown",
                         persistence=True, persistence_type="local",
@@ -632,6 +654,7 @@ app.layout = html.Div(children=[
     Output("status-bar", "children"),
     Output("status-bar", "className"),
     Output("market-overview", "children"),
+    Output("ticker-dropdown", "options"),
     Input("auto-refresh-interval", "n_intervals"),
     Input("refresh-btn", "n_clicks"),
 )
@@ -652,7 +675,8 @@ def auto_refresh(n_intervals, refresh_clicks):
         html.Span(view["text"]),
         html.Span(f" ({status['last_update']})", className="status-absolute"),
     ])
-    return pill, "status-pill " + view["kind"], build_market_chips()
+    options = [{"label": get_ticker_label(t), "value": t} for t in PROCESSED_DATA]
+    return pill, "status-pill " + view["kind"], build_market_chips(), options
 
 
 @app.callback(
@@ -895,6 +919,9 @@ def update_charts(ticker, n_intervals, overlays=None):
     global PROCESSED_DATA
 
     PROCESSED_DATA = data_manager.get_data()
+
+    if not PROCESSED_DATA:
+        return empty_figure(), empty_figure(), empty_figure()
 
     if not ticker or ticker not in PROCESSED_DATA:
         ticker = list(PROCESSED_DATA.keys())[0]

@@ -117,7 +117,13 @@ class DataManager:
         print("[DataManager] Hintergrund-Aktualisierung gestoppt")
     
     def _background_loop(self) -> None:
-        """Hintergrund-Schleife für periodische Aktualisierung"""
+        """Hintergrund-Schleife: lädt fehlende Daten sofort, danach periodisch."""
+        if not self._stop_event.is_set():
+            with self._lock:
+                has_data = bool(self._data)
+            if not has_data:
+                self.refresh()
+
         while not self._stop_event.is_set():
             # Warten mit Intervall-Unterbrechung
             waited = 0

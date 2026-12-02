@@ -1,11 +1,13 @@
 import unittest
 import os
 import sys
+import time
 
 # Standard Pfad hinzufügen
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from data_manager import DataManager
+import app as app_module
 from app import (
     run_dashboard_backtest,
     update_split,
@@ -16,11 +18,22 @@ from app import (
 )
 
 
+def wait_for_app_data(timeout=120):
+    """Wartet auf den asynchronen Datenload der App."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if app_module.data_manager.get_data():
+            return
+        time.sleep(0.5)
+    raise RuntimeError("Marktdaten wurden nicht rechtzeitig geladen")
+
+
 class TestUIPersistence(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data_manager = DataManager()
         cls.data_manager.load_initial()
+        wait_for_app_data()
 
     def test_data_manager_persistence(self):
         """Prüft, ob der DataManager Daten dauerhaft vorhält und bereitstellt."""
