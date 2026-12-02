@@ -120,7 +120,7 @@ class TestLayout(unittest.TestCase):
         components = list(_walk(app_module.app.layout))
         ids = {c.id for c in components if isinstance(getattr(c, "id", None), str)}
         hrefs = [c.href for c in components
-                 if getattr(c, "href", None) and "subnav-link" in (c.className or "")]
+                 if getattr(c, "href", None) and "subnav-link" in (getattr(c, "className", None) or "")]
         self.assertEqual(len(hrefs), 4)
         for href in hrefs:
             self.assertTrue(href.startswith("#"))
