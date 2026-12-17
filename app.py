@@ -18,6 +18,7 @@ from indicators import TechnicalIndicators
 from signals import SignalGenerator
 from strategies import StrategyEngine
 from data_manager import DataManager
+from fx import trading_currency
 from backtest import run_backtest_analysis, RISK_ORDER, RISK_NAMES, RISK_COLORS
 from formatting import (format_currency, format_number, format_percent,
                         price_symbol, status_view)
@@ -152,6 +153,15 @@ def _day_change(df):
     return (df["Close"].iloc[-1] / previous - 1) * 100 if previous else 0.0
 
 
+def _price_cell(ticker, price):
+    """Kurs in Handelswährung, bei Fremdwährung mit Euro-Gegenwert darunter."""
+    text = format_currency(price, price_symbol(ticker))
+    fx = data_manager.get_fx()
+    if trading_currency(ticker) == "EUR" or not fx.available:
+        return text
+    return [text, html.Div(f"≈ {format_currency(fx.to_eur(ticker, price))}", className="sub")]
+
+
 def build_signals_table():
     """Aktuelle Signale aller Ticker inkl. Tagesänderung und Indikator-Details."""
     rows = []
@@ -170,8 +180,7 @@ def build_signals_table():
                 html.Span(ticker, style={"fontWeight": "600"}),
                 html.Div(get_company_name(ticker), className="sub"),
             ]),
-            html.Td(format_currency(latest.get("Price", 0), price_symbol(ticker)),
-                    className="num"),
+            html.Td(_price_cell(ticker, latest.get("Price", 0)), className="num"),
             html.Td(html.Span(format_percent(change, 2, signed=True),
                               className="cc-change " + change_cls),
                     className="num"),
@@ -281,13 +290,15 @@ def build_strategy_cards_and_signals(amount=10000):
         ])], build_signals_table()
 
     strategies = STRATEGY_ENGINE.get_all_strategies(amount)
+    fx = data_manager.get_fx()
     strategy_cards = []
     for strat in strategies:
         color = RISK_COLORS_LOCAL[strat.risk_level]
         alloc_rows = []
         for ticker, value in sorted(strat.allocations.items(), key=lambda x: x[1], reverse=True):
             if value > 0:
-                shares = value / PROCESSED_DATA[ticker]["Close"].iloc[-1]
+                price_eur = fx.to_eur(ticker, PROCESSED_DATA[ticker]["Close"].iloc[-1])
+                shares = value / price_eur if price_eur else 0.0
                 alloc_rows.append(html.Tr([
                     html.Td([
                         html.Span(ticker, style={"fontWeight": "700"}),
@@ -458,7 +469,7 @@ app.layout = html.Div(children=[
                                         className="btn",
                                         style={"width": "150px", "marginBottom": "12px"}),
                         ]),
-                        html.P("Mindestbetrag 100 EUR · Beträge in EUR, Kurse in Handelswährung",
+                        html.P("Mindestbetrag 100 EUR · Stückzahlen zum aktuellen EUR/USD-Kurs",
                                className="hint"),
                     ]),
 
@@ -485,7 +496,7 @@ app.layout = html.Div(children=[
                     html.Section(className="card", children=[
                         html.H3("Aktuelle Signale", className="card-title"),
                         html.P("Kombination aus SMA-Cross, RSI, MACD und Bollinger-Bändern. "
-                               "Kurse in Handelswährung, Beträge in EUR.",
+                               "Kurse in Handelswährung, bei US-Werten mit Euro-Gegenwert.",
                                className="card-sub"),
                         html.Div(id="signals-table", children=build_signals_table()),
                     ]),
@@ -502,7 +513,7 @@ app.layout = html.Div(children=[
             html.Section(className="card backtest-panel", children=[
                 html.H3("Backtest", className="card-title"),
                 html.P("Wie hätte sich dein Portfolio mit monatlichen Einzahlungen entwickelt? "
-                       "(Modell: Cash-Zins, Flatgebühr, Spread, Dividenden, Steuer)",
+                       "(Modell: Cash-Zins, Flatgebühr, Spread, Dividenden, Steuer, Wechselkurs)",
                        className="card-sub"),
                 html.Div(className="form-row", children=[
                     html.Div(className="grow", children=[
@@ -563,6 +574,8 @@ app.layout = html.Div(children=[
                                    html.Span(format_percent(config.tax_rate * 100, 3))]),
                         html.Span([html.Span("Einzahlung: ", className="assumption-key"),
                                    html.Span("monatlich, Dividenden werden reinvestiert")]),
+                        html.Span([html.Span("Währung: ", className="assumption-key"),
+                                   html.Span("US-Kurse zum EUR/USD-Tageskurs umgerechnet")]),
                     ]),
                 ]),
             ]),

@@ -7,6 +7,7 @@ import pandas as pd
 
 from config import config
 from data_loader import DataLoader
+from fx import EurConverter, load_eurusd
 from indicators import TechnicalIndicators
 from signals import SignalGenerator
 from strategies import StrategyEngine
@@ -22,6 +23,7 @@ class DataManager:
         self._lock = threading.RLock()
         self._data: Dict[str, pd.DataFrame] = {}
         self._strategy_engine: Optional[StrategyEngine] = None
+        self._fx = EurConverter(None)
         self._last_update: Optional[datetime] = None
         self._last_error: Optional[str] = None
         self._is_loading = False
@@ -53,10 +55,13 @@ class DataManager:
             return
         
         processed = self._process_data(raw_data)
+        fx = EurConverter(load_eurusd(period="1mo"))
         
         with self._lock:
             self._data = processed
             self._strategy_engine = StrategyEngine(processed)
+            if fx.available or not self._fx.available:
+                self._fx = fx
             self._last_update = datetime.now()
             self._last_error = None
         
@@ -80,10 +85,13 @@ class DataManager:
                 return False
             
             processed = self._process_data(raw_data)
+            fx = EurConverter(load_eurusd(period="1mo"))
             
             with self._lock:
                 self._data = processed
                 self._strategy_engine = StrategyEngine(processed)
+                if fx.available or not self._fx.available:
+                    self._fx = fx
                 self._last_update = datetime.now()
                 self._last_error = None
             
@@ -143,6 +151,11 @@ class DataManager:
         """Gibt den aktuellen Strategy-Engine zurück"""
         with self._lock:
             return self._strategy_engine
+    
+    def get_fx(self) -> EurConverter:
+        """Umrechner in EUR mit dem zuletzt geladenen EUR/USD-Kurs"""
+        with self._lock:
+            return self._fx
     
     def get_last_update(self) -> Optional[datetime]:
         """Gibt den Zeitpunkt der letzten Aktualisierung zurück"""
