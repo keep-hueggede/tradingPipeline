@@ -16,6 +16,7 @@ from data_loader import DataLoader
 from indicators import TechnicalIndicators
 from signals import SignalGenerator
 from strategies import StrategyEngine
+from fx import EurConverter, load_eurusd
 
 RISK_NAMES = {"LOW": "Konservativ", "MEDIUM": "Ausgewogen", "HIGH": "Aggressiv"}
 RISK_COLORS = {"LOW": "#10b981", "MEDIUM": "#f59e0b", "HIGH": "#ef4444"}
@@ -30,6 +31,8 @@ class BacktestSimulator:
     """Simuliert monatliche Einzahlungen mit den drei Investmentstrategien.
 
     Modellannahmen (in config.py justierbar):
+    - Einzahlungen sind in EUR; Kurse und Dividenden in USD werden zum
+      EUR/USD-Tageskurs umgerechnet (Wechselkursgewinne/-verluste inklusive).
     - Nicht investiertes Cash (z. B. „Ausgewogen" in der Cash-Phase) wird mit
       `cash_interest_rate` p.a. verzinst.
     - Jeder monatliche Kaufauftrag kostet eine Flat-Gebühr `order_fee`.
@@ -41,10 +44,14 @@ class BacktestSimulator:
 
     def __init__(self, processed_data: Dict[str, pd.DataFrame],
                  dividends: Dict[str, pd.Series] = None,
-                 amount_monthly: float = 200.0):
+                 amount_monthly: float = 200.0,
+                 eurusd: Optional[pd.Series] = None):
         self.data = processed_data
         self.dividends = dividends or {}
         self.amount_monthly = amount_monthly
+        all_dates = pd.DatetimeIndex(sorted(set().union(*(df.index for df in processed_data.values()))))
+        # Prices are in the trading currency, amounts in EUR
+        self.fx = EurConverter(eurusd, all_dates)
         self.engine = StrategyEngine(processed_data)
         self.rebalance_dates = self._build_rebalance_dates()
 
@@ -56,11 +63,11 @@ class BacktestSimulator:
         return pd.DatetimeIndex(dates)
 
     def _close_price(self, ticker: str, date: pd.Timestamp) -> float:
-        """Letzter verfuegbarer Schlusskurs bis zum Stichtag."""
+        """Letzter verfuegbarer Schlusskurs bis zum Stichtag, in EUR."""
         series = self.data[ticker]["Close"].loc[:date]
         if len(series) == 0:
             return 0.0
-        return float(series.iloc[-1])
+        return float(series.iloc[-1]) * self.fx.factor(ticker, date)
 
     def simulate(self) -> Dict[str, Dict]:
         """Fuehrt die Simulation aus und liefert Taegesswerte pro Strategie."""
@@ -100,7 +107,7 @@ class BacktestSimulator:
             # 2) Dividenden empfangen und (netto nach Steuer) reinvestieren
             for ticker in self.data:
                 if date in div_dates[ticker]:
-                    div = float(self.dividends[ticker].loc[date])
+                    div = float(self.dividends[ticker].loc[date]) * self.fx.factor(ticker, date)
                     if div > 0:
                         price = self._close_price(ticker, date)
                         for risk in num_risks:
@@ -162,7 +169,7 @@ class BacktestSimulator:
 
 def load_historical_data(years: int = 5) -> Dict[str, Dict]:
     """Laedt (und cached) historische Kurse bzw. Dividenden für einen Zeitraum.
-    Liefert {"processed": {ticker: df}, "dividends": {ticker: pd.Series}}."""
+    Liefert {"processed": {ticker: df}, "dividends": {ticker: pd.Series}, "eurusd": pd.Series}."""
     with _CACHE_LOCK:
         if years in _DATA_CACHE:
             return _DATA_CACHE[years]
@@ -195,8 +202,10 @@ def load_historical_data(years: int = 5) -> Dict[str, Dict]:
         except Exception:
             dividends[ticker] = pd.Series(dtype=float)
 
+    eurusd = load_eurusd(start=min(df.index.min() for df in processed.values()).strftime("%Y-%m-%d"))
+
     with _CACHE_LOCK:
-        _DATA_CACHE[years] = {"processed": processed, "dividends": dividends}
+        _DATA_CACHE[years] = {"processed": processed, "dividends": dividends, "eurusd": eurusd}
     return _DATA_CACHE[years]
 
 
@@ -205,7 +214,8 @@ def run_backtest_analysis(amount_monthly: float = 200.0, years: int = 5) -> Dict
     data = load_historical_data(years)
     processed = data["processed"]
     dividends = data["dividends"]
-    sim = BacktestSimulator(processed, dividends=dividends, amount_monthly=amount_monthly)
+    sim = BacktestSimulator(processed, dividends=dividends, amount_monthly=amount_monthly,
+                            eurusd=data.get("eurusd"))
     result = sim.simulate()
 
     monthly = result["monthly"]
@@ -344,7 +354,8 @@ def run_backtest(amount_monthly: float = 200.0, years: int = 5) -> None:
     print(f"      (Modell: Cash-Zins {config.cash_interest_rate:.1%} p.a., "
           f"Flatgebühr {config.order_fee:.2f} EUR, Spread {config.spread_pct:.2%}, "
           f"Steuer {config.tax_rate:.2%})")
-    sim = BacktestSimulator(processed, dividends=dividends, amount_monthly=amount_monthly)
+    sim = BacktestSimulator(processed, dividends=dividends, amount_monthly=amount_monthly,
+                            eurusd=data.get("eurusd"))
     result = sim.simulate()
 
     monthly = result["monthly"]
